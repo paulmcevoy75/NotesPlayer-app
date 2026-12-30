@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android's own backup (to Google): everything NotesPlayer knows, minus a recording in progress. -->
+<full-backup-content>
+    <include domain="file" path="." />
+    <include domain="sharedpref" path="." />
+    <exclude domain="file" path="recording/" />
+    <exclude domain="file" path="pdfs/" />
+</full-backup-content>

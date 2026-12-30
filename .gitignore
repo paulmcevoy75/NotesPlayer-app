@@ -1,0 +1,10 @@
+.gradle/
+build/
+app/build/
+local.properties
+.idea/
+*.iml
+# your upload key – keep these private and backed up
+keystore.properties
+*.jks
+*.keystore

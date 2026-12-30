@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- NotesPlayer: a hi-fi tuning knob with a scale around it. 108dp canvas, content in the safe 66dp centre. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:strokeColor="#FF7FE3F5" android:strokeWidth="1.4" android:strokeLineCap="round"
+        android:pathData="M54.00,29.50 L54.00,25.00 M59.30,29.06 L59.93,26.12 M64.37,30.70 L65.59,27.96 M68.99,33.37 L70.75,30.94 M72.95,36.94 L75.18,34.93 M75.22,41.75 L79.11,39.50 M78.25,46.12 L81.11,45.19 M79.36,51.33 L82.34,51.02 M79.36,56.67 L82.34,56.98 M78.25,61.88 L81.11,62.81 M75.22,66.25 L79.11,68.50 M72.95,71.06 L75.18,73.07 M68.99,74.63 L70.75,77.06 M64.37,77.30 L65.59,80.04 M59.30,78.94 L59.93,81.88 M54.00,78.50 L54.00,83.00 M48.70,78.94 L48.07,81.88 M43.63,77.30 L42.41,80.04 M39.01,74.63 L37.25,77.06 M35.05,71.06 L32.82,73.07 M32.78,66.25 L28.89,68.50 M29.75,61.88 L26.89,62.81 M28.64,56.67 L25.66,56.98 M28.64,51.33 L25.66,51.02 M29.75,46.12 L26.89,45.19 M32.78,41.75 L28.89,39.50 M35.05,36.94 L32.82,34.93 M39.01,33.37 L37.25,30.94 M43.63,30.70 L42.41,27.96 M48.70,29.06 L48.07,26.12" />
+    <path android:fillColor="#FF3A3B40"
+        android:pathData="M54,54 m-22,0 a22,22 0 1 0 44,0 a22,22 0 1 0 -44,0" />
+    <path android:fillColor="#FFD9DADF"
+        android:pathData="M54,54 m-19,0 a19,19 0 1 0 38,0 a19,19 0 1 0 -38,0" />
+    <path android:fillColor="#FFF4F4F6"
+        android:pathData="M54,54 m-13,0 a13,13 0 1 0 26,0 a13,13 0 1 0 -26,0" />
+    <path android:fillColor="#FF2B2C30"
+        android:pathData="M61.71,44.81 m-2.6,0 a2.6,2.6 0 1 0 5.2,0 a2.6,2.6 0 1 0 -5.2,0" />
+</vector>

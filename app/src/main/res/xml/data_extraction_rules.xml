@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="file" path="." />
+        <include domain="sharedpref" path="." />
+        <exclude domain="file" path="recording/" />
+        <!-- PDFs can be large (Google's backup allows 25 MB per app): they go in Back Up to a File instead -->
+        <exclude domain="file" path="pdfs/" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="file" path="." />
+        <include domain="sharedpref" path="." />
+        <exclude domain="file" path="recording/" />
+    </device-transfer>
+</data-extraction-rules>
