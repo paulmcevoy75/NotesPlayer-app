@@ -10,7 +10,7 @@ plugins {
 // Gathers the licence of every library into the in-app "Open-Source Licenses" screen
 apply(plugin = "com.google.android.gms.oss-licenses-plugin")
 
-// Your upload key for Google Play (see README › Publishing). Never commit keystore.properties or the .jks file.
+// Your upload key for Google Play (see DEVELOPMENT.md › Publishing). Never commit keystore.properties or the .jks file.
 val keystoreProps = Properties().apply {
     val f = rootProject.file("keystore.properties")
     if (f.exists()) f.inputStream().use { load(it) }
@@ -25,8 +25,8 @@ android {
         minSdk = 26
         // Google Play requires Android 16 (API 36) for new apps and updates since Aug 31, 2026
         targetSdk = 36
-        versionCode = 87
-        versionName = "6.9.1"
+        versionCode = 88
+        versionName = "7.0"
         // Shown in Settings, so you can tell which build is on the phone
         buildConfigField(
             "String", "BUILD_TIME",

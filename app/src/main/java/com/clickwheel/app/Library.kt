@@ -100,6 +100,7 @@ class LibraryIndex(
  *     Unknown Artist.
  *  4. **Song order is never invented**: disc, then track-number tag, then a number at the start of the file name,
  *     then the file names in order.
+ *     A song you typed an artist for leaves an Unknown Artist album and goes under that artist.
  *  5. **Catch-all folders** (Music, Download…): each loose song goes under its own artist, as Singles unless it has
  *     an album tag.
  *  6. **Your own recordings** are My Recordings / Voice Memos.
@@ -327,6 +328,17 @@ object Library {
     // ---------------------------------------------------------------- reading tags and names
 
     private val junkNames = setOf("", "unknown", "<unknown>", "unknown artist", "unknown album", "untitled", "none", "null", "artist", "album")
+    /**
+     * YouTube downloads carry the uploader's name as their artist: "Sonny Rollins Quartet with John Coltrane - Tenor
+     * Madness.mp4" by "60otaku4". When the file is named "Artist - Song" and the tag is nowhere in that name, the name counts.
+     */
+    private fun uploader(t: Track): Boolean {
+        if (!t.mime.startsWith("video")) return false
+        val (who, song) = dashedName(NameParser.stripExtension(t.fileName)) ?: return false
+        val tag = Text.norm(t.artist).replace(" ", "")
+        return tag.isNotEmpty() && !Text.norm("$who $song").replace(" ", "").contains(tag) && Text.similarity(t.artist, who) < 0.8
+    }
+
     private fun usable(s: String?) = s != null && Text.norm(s) !in junkNames && !s.trim().startsWith("<")
 
     /** A folder that's only "CD 2", "Disc 1", "Disk 03": part of the album in the folder above. */
@@ -415,7 +427,7 @@ object Library {
             val parentSeg = lastSeg(parentOf(dir))
             val folderDisc = ts.associate { it.id to albumDir(it.folder).second }
             fun ok(t: Track) = !untrusted(t)
-            fun tagArtist(t: Track) = t.artist.takeIf { ok(t) && usable(it) }?.trim()
+            fun tagArtist(t: Track) = t.artist.takeIf { ok(t) && usable(it) && !uploader(t) }?.trim()
             fun tagAlbumArtist(t: Track) = t.albumArtist.takeIf { ok(t) && usable(it) }?.trim()
             // Android calls an untagged file's album after its folder: that's not a tag
             fun tagAlbum(t: Track) = t.album.takeIf { ok(t) && usable(it) && Text.norm(it) != Text.norm(lastSeg(t.folder)) }?.trim()
@@ -442,7 +454,9 @@ object Library {
                 else -> mapOf("$dir|album" to ts)
             }
 
-            for ((key, group) in groups) {
+            val queue = ArrayDeque(groups.entries.map { it.key to it.value })
+            while (queue.isNotEmpty()) {
+                val (key, group) = queue.removeFirst()
                 val n = group.size
                 val why = ArrayList<String>()
                 // ---- the album's name
@@ -532,6 +546,17 @@ object Library {
                 }
                 if (!key.contains("|by:")) mostShare(group.mapNotNull { t -> albumArtists[t.id]?.takeIf { it.isNotBlank() } }, n)?.let {
                     if (it != artist) { artist = it; why[why.lastIndex] = "Artist: you typed it" }
+                }
+
+                // songs you named an artist for leave a folder nobody is named for ("Random Music"): each goes under its artist
+                if (artist == "Unknown Artist" && !key.contains("|by:") && recordings == null) {
+                    val (own, rest) = group.partition { typedArtist(it) != null }
+                    if (own.isNotEmpty()) {
+                        own.groupBy { t -> "$dir|by:${Text.norm(artistShelf(typedArtist(t)!!))}|${Text.norm(tagAlbum(t) ?: "singles")}" }
+                            .forEach { (k, ts) -> queue.addLast(k to ts) }
+                        if (rest.isNotEmpty()) queue.addFirst(key to rest)
+                        continue
+                    }
                 }
 
                 // ---- song names and order

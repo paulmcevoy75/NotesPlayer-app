@@ -221,7 +221,15 @@ fun AppViewModel.items(s: Screen): List<MenuItem> {
                 ))
             }) { push(Screen.ArtistAlbums(a)) }
         }.ifEmpty { empty() }
-        is Screen.ArtistAlbums -> {
+        // songs nobody is named for: the list itself, nothing that starts playing by being opened
+        is Screen.ArtistAlbums -> if (s.artist == "Unknown Artist") {
+            val albums = musicAlbumsOf(lib, s.artist).filter { !it.key.contains("|by:") }
+            val inAlbums = albums.flatMap { al -> al.tracks.map { it.t.id } }.toHashSet()
+            (albums.map { al -> MenuItem(al.title, "${al.tracks.size} song(s)", longAction = { albumMenu(al) }) { push(Screen.Album(al.key)) } } +
+                lib.songsOf(s.artist).filter { it.t.id !in inAlbums }.sortedBy { it.title.lowercase() }
+                    .map { d -> MenuItem(songLabel(d), fmt(d.t.durationMs), chevron = false, longAction = songLong(d), trackId = d.t.id) { playInAlbum(d) } })
+                .ifEmpty { empty() }
+        } else {
             // songs saved as real videos are under Videos, not listed as an album of "Singles"
             val albums = musicAlbumsOf(lib, s.artist)
             val songs = lib.songsOf(s.artist)

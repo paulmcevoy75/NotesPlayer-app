@@ -52,8 +52,13 @@ class ITunes(private val http: Http) {
         }
     }
 
+    /** Songs by name, with their lengths and the albums they're on. */
+    suspend fun hits(term: String): List<AlbumLookup.Hit> =
+        get("search", listOf("term" to term, "media" to "music", "entity" to "song", "limit" to "200"))
+            .mapNotNull { o -> release(o)?.let { AlbumLookup.Hit(it, AlbumLookup.splitGuest(o.optString("trackName"), "").first, o.optLong("trackTimeMillis", 0L)) } }
+
     suspend fun songs(term: String): List<AlbumLookup.SongCand> =
-        get("search", listOf("term" to term, "media" to "music", "entity" to "song", "limit" to "25"))
+        get("search", listOf("term" to term, "media" to "music", "entity" to "song", "limit" to "100"))
             .map { AlbumLookup.SongCand(AlbumLookup.splitGuest(it.optString("trackName"), "").first, it.optString("artistName"), it.optLong("trackTimeMillis", 0L)) }
 
     private fun release(o: JSONObject): AlbumLookup.Release? {

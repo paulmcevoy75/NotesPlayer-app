@@ -63,15 +63,37 @@ fun AppViewModel.saveTagThis(t: AppViewModel.TagThisTarget, x: TagThisText) {
         if (album.isNotBlank() && album != whole.title) prefs.renameAlbum(whole.key, album)
     }
     logLookup("✓ typed: $artist – ${if (t.album != null) album else title}")
-    fun look() {
-        closeMenus()
-        if (!lookFor(t.album, t.songs, artist, album, title)) {
-            toast("Saved – the app is busy with something else, so look for it later: hold it › Find Online")
-            saveTypedTags()
-        }
-    }
-    showMenu("Saved", listOf(
-        MenuItem("Look for This", "searches for $artist – ${if (t.album != null) "$album and its songs" else title}", chevron = false) { look() },
+    askFollowUp(t.album, t.songs, artist, album, title)
+}
+
+/** The same question for a video under Videos. */
+internal fun AppViewModel.askFollowUpVideo(v: com.clickwheel.app.data.VideoEntry, artist: String, title: String) {
+    if (lockActive()) { toast("Saved"); return }
+    showMenu("Follow Up on the Hint?", listOf(
+        MenuItem("Yes, Find the Real Track", "searches for $artist – $title", chevron = false) {
+            closeMenus()
+            val item = SongItem(v.file.id, v.file.fileName, v.file.durationMs, null, true, "$artist $title")
+            if (!lookForItem(item, artist, title)) toast("Saved – the app is busy with something else, so look for it later: hold it › Find This Video Online")
+        },
+        MenuItem("Not Now", "keep just what you typed", chevron = false) { closeMenus() },
+    ))
+}
+
+/**
+ * After you name an artist (Tag This, Edit Tags, Edit Title & Artist): what you typed already shows, and this offers to
+ * find the real track or album with it. The files are written once, after that.
+ */
+internal fun AppViewModel.askFollowUp(al: AlbumEntry?, songs: List<DTrack>, artist: String, album: String, title: String) {
+    if (lockActive()) { saveTypedTags(); return }
+    showMenu("Follow Up on the Hint?", listOf(
+        MenuItem(if (al != null) "Yes, Find the Real Album" else if (songs.size == 1) "Yes, Find the Real Track" else "Yes, Find the Real Tracks",
+            "searches for $artist – ${if (al != null) "$album and its songs" else title.ifBlank { songs.first().title }}", chevron = false) {
+            closeMenus()
+            if (!lookFor(al, songs, artist, album, title)) {
+                toast("Saved – the app is busy with something else, so look for it later: hold it › Find Online")
+                saveTypedTags()
+            }
+        },
         MenuItem("Not Now", "keep just what you typed", chevron = false) { closeMenus(); saveTypedTags() },
     ))
 }

@@ -116,6 +116,7 @@ import com.clickwheel.app.renameAlbumTo
 import com.clickwheel.app.renamePlaylistTo
 import com.clickwheel.app.saveExternal
 import com.clickwheel.app.saveSongEdit
+import com.clickwheel.app.saveVideoEdit
 import com.clickwheel.app.saveTagEdit
 import com.clickwheel.app.sections
 import com.clickwheel.app.tagStart
@@ -198,6 +199,11 @@ fun ClickWheelApp(vm: AppViewModel) {
     val editing by vm.editSong.collectAsStateWithLifecycle()
     editing?.let { d ->
         SongEditDialog(d.title, d.artist, remember(d) { vm.knownMusicians() }, onCancel = { vm.editSong.value = null }) { t, a -> vm.saveSongEdit(t, a) }
+    }
+    val editingVideo by vm.editVideo.collectAsStateWithLifecycle()
+    editingVideo?.let { v ->
+        SongEditDialog(v.title, v.artist.takeIf { it != "Unknown Artist" }.orEmpty(), remember(v) { vm.knownMusicians() },
+            onCancel = { vm.editVideo.value = null }, heading = "Edit Video") { t, a -> vm.saveVideoEdit(t, a) }
     }
     // the box-set easter egg
     val egg by vm.djangoEgg.collectAsStateWithLifecycle()
@@ -866,7 +872,7 @@ private fun SaveFileDialog(
 
 /** Edit a song's title and artist. The artist field suggests musicians the library knows as you type. */
 @Composable
-private fun SongEditDialog(title: String, artist: String, known: List<String>, onCancel: () -> Unit, onSave: (String, String) -> Unit) {
+private fun SongEditDialog(title: String, artist: String, known: List<String>, onCancel: () -> Unit, heading: String = "Edit Song", onSave: (String, String) -> Unit) {
     var t by remember { mutableStateOf(title) }
     var a by remember { mutableStateOf(artist) }
     var picked by remember { mutableStateOf(true) }
@@ -877,7 +883,7 @@ private fun SongEditDialog(title: String, artist: String, known: List<String>, o
         .take(5).toList()
     AlertDialog(
         onDismissRequest = onCancel,
-        title = { Text("Edit Song") },
+        title = { Text(heading) },
         text = {
             Column {
                 OutlinedTextField(value = t, onValueChange = { t = it }, singleLine = true, label = { Text("Title") }, modifier = Modifier.fillMaxWidth())

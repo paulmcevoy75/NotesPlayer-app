@@ -27,13 +27,13 @@ class LibraryFolderTest {
     private fun t(
         folder: String, fileName: String, title: String = fileName.substringBeforeLast('.'), artist: String = "",
         album: String = folder.trimEnd('/').substringAfterLast('/'), albumArtist: String = "", trackNo: Int = 0, discNo: Int = 0,
-        compilation: Boolean = false,
+        compilation: Boolean = false, mime: String = "audio/mp4",
     ): Track {
         val tr = allocate.invoke(unsafe, Track::class.java) as Track
         val values = mapOf(
             "id" to nextId++, "fileName" to fileName, "folder" to folder, "title" to title, "artist" to artist,
             "album" to album, "albumArtist" to albumArtist, "trackNo" to trackNo, "discNo" to discNo, "year" to 0,
-            "durationMs" to 240_000L, "mime" to "audio/mp4", "addedAt" to 0L, "compilation" to compilation,
+            "durationMs" to 240_000L, "mime" to mime, "addedAt" to 0L, "compilation" to compilation,
         )
         for ((k, v) in values) {
             val off = offset.invoke(unsafe, Track::class.java.getDeclaredField(k)) as Long
@@ -69,6 +69,26 @@ class LibraryFolderTest {
 
     @Test fun bSidesWithTheAlbumAsArtistTag() =
         assertEquals(listOf("Tame Impala"), artists(songs.map { t(bSides, "Tame Impala - $it.m4a", artist = "THE SLOW RUSH B-SIDES & REMIXES") }))
+
+    @Test fun aSongYouNameAnArtistForGoesUnderThatArtist() {
+        val ts = listOf("Actual Proof.mp4", "Movie Scene.mp4", "Some Tune.mp4", "Another.mp4").map { t("Music/Random Music/", it) }
+        fun with(vararg who: Pair<Int, String>) = Library.build(ts, emptySet(), edits = who.associate { (i, a) -> ts[i].id to (null to a) })
+        val one = with(0 to "Herbie Hancock")
+        assertEquals(listOf("Herbie Hancock", "Unknown Artist"), one.artists)
+        assertEquals(listOf("Actual Proof"), one.songsOf("Herbie Hancock").map { it.title })
+        assertEquals(3, one.albumsOf("Unknown Artist").single().tracks.size)
+        assertEquals("nothing is lost", 4, with(0 to "A Person", 1 to "B Person", 2 to "C Person", 3 to "D Person").songs.size)
+        // on an album somebody is named for, a guest's name doesn't take the song away
+        val album = listOf("Tame Impala - A.m4a", "Tame Impala - B.m4a", "Tame Impala - C.m4a").map { t("Music/Currents/", it) }
+        assertEquals(1, Library.build(album, emptySet(), edits = mapOf(album[0].id to (null to "Someone"))).albums.size)
+    }
+
+    @Test fun aYouTubeUploaderIsNotTheArtist() {
+        fun one(name: String, tag: String) = artists(listOf(t("Music/", name, artist = tag, mime = "video/mp4")))
+        assertEquals(listOf("Sonny Rollins"), one("Sonny Rollins Quartet with John Coltrane - Tenor Madness.mp4", "60otaku4").map { Library.artistShelf(it) })
+        assertEquals("the tag is in the name", listOf("Adam Rogers"), one("Inner Urge - Adam Rogers.mp4", "Adam Rogers"))
+        assertEquals("nothing better than the tag", listOf("60otaku4"), one("Tenor Madness.mp4", "60otaku4"))
+    }
 
     @Test fun nothingSaysWhoItsBy() =
         assertEquals(listOf("Unknown Artist"), artists(songs.map { t(slowRush, "$it.m4a") }))

@@ -205,6 +205,38 @@ class AlbumLookupTest {
         assertTrue(AlbumLookup.nameScore("Kurt Rosenwinkel Trio Angels Around", "Something Else (Another Name)", "Kurt Rosenwinkel Trio") < 0.5)
     }
 
+    // ---- YouTube downloads: the songs' names and lengths say which album it is
+
+    private val richter = files("Prokofiev 4 Pieces, Op. 32 1. Danza" to 162, "Prokofiev Visions Fugitives, Op. 22 8. Commodo" to 89,
+        "Prokofiev Visions Fugitives, Op. 22 3. Allegretto" to 73, "Prokofiev Piano Sonata No. 6, Op. 82 2. Allegretto" to 228, "Scriabin Vers la flamme, Op. 72" to 410)
+    private val master = rel("master", "Richter - The Master, Vol. 3", "Sviatoslav Richter",
+        "Vers la flamme, Op. 72" to 410, "2. Allegretto" to 228, "3. Allegretto" to 73, "8. Comodo" to 89, "1. Danza" to 162)
+    private fun bySongs(vararg on: AlbumLookup.Release) = kotlinx.coroutines.runBlocking {
+        AlbumLookup.findBySongs("Prokofiev Scriabin Piano Works", richter,
+            { q -> on.flatMap { r -> r.tracks.filter { t -> AlbumLookup.words(t.title).any { it.length > 3 && it in q.split(' ') } }.map { AlbumLookup.Hit(r, it.title, it.ms) } } }, { it })
+    }
+
+    @Test fun anAlbumIsFoundByItsSongsWhateverTheFolderIsCalled() {
+        val other = rel("other", "Scriabin: Piano Works", "Someone Else", "Vers la flamme, Op. 72" to 350, "3. Allegretto" to 80, "2. Allegretto" to 250, "1. Danza" to 140, "8. Comodo" to 70)
+        val p = bySongs(other, master)
+        assertEquals("master", p.first().release.id)
+        assertTrue(AlbumLookup.sure(p.first(), richter.size))
+        assertEquals(listOf(5, 4, 3, 2, 1), richter.map { p.first().map.getValue(it.id).no })
+        assertTrue("the same pieces by someone else aren't it", bySongs(other).isEmpty())
+    }
+
+    @Test fun aMovementKeepsTheNameOfItsWork() {
+        assertEquals("Prokofiev: 4 Pieces, Op. 32: 1. Danza", AlbumLookup.keepWork("Prokofiev: 4 Pieces, Op. 32: 1. Danza", "1. Danza"))
+        assertEquals("Borderline", AlbumLookup.keepWork("Tame Impala Borderline Official Audio 2020", "Borderline"))
+    }
+
+    @Test fun aSongNameAloneNeedsTheExactLengthAndNoRival() {
+        val hh = song("Actual Proof", "Herbie Hancock", 580)
+        assertEquals("Herbie Hancock", AlbumLookup.songByLength("Actual Proof", 580_400, listOf(hh, song("Actual Proof", "Someone", 300)))?.artist)
+        assertEquals(null, AlbumLookup.songByLength("Actual Proof", 580_400, listOf(hh, song("Actual Proof", "Someone", 581))))
+        assertEquals(null, AlbumLookup.songByLength("Actual Proof live in Paris", 580_400, listOf(hh)))
+    }
+
     private val mFiles = files(*milestones.toTypedArray())
     private val mPick = AlbumLookup.rank("Miles Davis Milestones", mFiles, listOf(rel("m", "Milestones", "Miles Davis", *milestones.toTypedArray())))
     private fun busy(): List<AlbumLookup.Pick> = throw java.io.IOException("busy")

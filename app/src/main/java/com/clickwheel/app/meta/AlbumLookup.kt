@@ -20,7 +20,11 @@ object AlbumLookup {
     )
     /** One of the album's files: its current (tidied) name and its length. */
     data class FileIn(val id: Long, val name: String, val ms: Long)
-    data class Pick(val release: Release, val score: Double, val nameScore: Double, val trackScore: Double, val map: Map<Long, RelTrack>)
+    data class Pick(
+        val release: Release, val score: Double, val nameScore: Double, val trackScore: Double, val map: Map<Long, RelTrack>,
+        /** Share of the files that fit by name and whose length is the track's, to [SAME_MS]. */
+        val exact: Double = 0.0,
+    )
 
     /** Words that only describe the edition: they're left out of the search and of the name comparison. */
     private val editionWords = setOf(
@@ -123,8 +127,64 @@ object AlbumLookup {
         return tracks.map { t -> if (t.title.endsWith(shared)) t.copy(title = t.title.removeSuffix(shared).trim().ifEmpty { t.title }) else t }
     }
 
-    /** Surely this album: the name fits and at least 80% of the songs are on it by name. */
-    fun sure(p: Pick, files: Int): Boolean = p.nameScore >= 0.7 && p.trackScore >= 0.7 && p.map.size * 10 >= files * 8
+    /**
+     * Surely this album: the name fits and at least 80% of the songs are on it by name – or, whatever the folder is
+     * called, nearly every song (four or more) fits by name and to the second.
+     */
+    fun sure(p: Pick, files: Int): Boolean =
+        (p.nameScore >= 0.7 && p.trackScore >= 0.7 && p.map.size * 10 >= files * 8) || sameRecordings(p, files)
+
+    private fun sameRecordings(p: Pick, files: Int) = files >= 4 && p.exact >= 0.9
+
+    /** How far two lengths of the same recording may be apart: YouTube copies keep them nearly to the second. */
+    private const val SAME_MS = 2_500L
+    private fun sameLength(a: Long, b: Long) = a > 0 && b > 0 && kotlin.math.abs(a - b) <= SAME_MS
+
+    /** Is all of a track's title in the file's name ("1. Danza" in "Prokofiev 4 Pieces, Op. 32 1. Danza")? */
+    private fun titleIn(fileName: String, title: String): Boolean {
+        val f = words(fileName).toSet()
+        val t = core(words(bare(title)))
+        return t.any { w -> w.any(Char::isLetter) } && t.all { has(f, it) }
+    }
+
+    private val movement = Regex("(?i)^(?:\\d{1,2}\\s*[.:)]|[ivx]{1,5}\\s*[.:]|no\\.?\\s*\\d)")
+    /** A movement's bare name ("1. Allegro moderato") says less than a file name with the work in it: then that's kept. */
+    fun keepWork(fileTitle: String, title: String): String =
+        if (movement.containsMatchIn(title.trim()) && titleIn(fileTitle, title) && words(fileTitle).size >= words(title).size + 2) fileTitle else title
+
+    // ---- albums found by their songs alone
+
+    /** A song a search found, and the album it's on. */
+    data class Hit(val release: Release, val title: String, val ms: Long)
+
+    /** Searches for up to five songs by their own names, the ones with the rarest words on the album first. */
+    fun songQueries(files: List<FileIn>): List<Pair<FileIn, String>> {
+        val named = files.filter { it.ms > 0 && informative(it.name) }.map { it to words(bare(it.name)) }.filter { it.second.isNotEmpty() }
+        val seen = named.flatMap { it.second.toSet() }.groupingBy { it }.eachCount()
+        return named.sortedWith(compareByDescending<Pair<FileIn, List<String>>> { (_, w) -> w.sumOf { 1.0 / seen.getValue(it) } / w.size }
+            .thenByDescending { (_, w) -> minOf(w.joinToString(" ").length, 24) })
+            .map { (f, w) -> f to w.joinToString(" ") }.distinctBy { it.second }.take(5)
+    }
+
+    /**
+     * For folders whose name says nothing useful ("Prokofiev Scriabin Piano Works" is Richter – The Master, Vol. 3):
+     * looks for the songs themselves and counts on which albums they turn up with exactly the files' lengths.
+     */
+    suspend fun findBySongs(
+        folderName: String, files: List<FileIn>, search: suspend (String) -> List<Hit>, fetchAll: suspend (List<Release>) -> List<Release>,
+    ): List<Pick> {
+        if (files.size < 3) return emptyList()
+        val votes = HashMap<String, Int>()
+        val rels = LinkedHashMap<String, Release>()
+        for ((f, q) in songQueries(files)) {
+            search(q).filter { sameLength(f.ms, it.ms) && titleIn(f.name, it.title) }.map { it.release }.distinctBy { it.id }
+                .forEach { votes[it.id] = (votes[it.id] ?: 0) + 1; rels.putIfAbsent(it.id, it) }
+            if (votes.values.any { it >= 3 }) break
+        }
+        val best = rels.values.filter { votes.getValue(it.id) >= 2 }
+            .sortedWith(compareByDescending<Release> { votes.getValue(it.id) }.thenByDescending { countScore(files.size, it.trackCount) }).take(5)
+        return if (best.isEmpty()) emptyList() else rank(folderName, files, fetchAll(best))
+    }
 
     /** Like [find], for a source that gives several albums' songs in one request ([fetchAll]). */
     suspend fun findBatched(
@@ -170,8 +230,8 @@ object AlbumLookup {
             .sortedWith(compareBy<String> { n -> n.split(' ').any { it in album } }.thenByDescending { minOf(it.length, 24) }).take(2)
 
     /** Good enough to stop searching: the name fits and nearly every song is on it. */
-    private fun settled(p: Pick, files: Int) = p.nameScore >= 0.7 && p.trackScore >= 0.8 && p.map.size * 10 >= files * 9 &&
-        countScore(files, p.release.tracks.size) >= 0.8
+    private fun settled(p: Pick, files: Int) = p.trackScore >= 0.8 && p.map.size * 10 >= files * 9 &&
+        (p.nameScore >= 0.7 || sameRecordings(p, files)) && countScore(files, p.release.tracks.size) >= 0.8
 
     /**
      * Searches step by step and stops as soon as a release clearly is this album, so most albums take two or three
@@ -249,7 +309,8 @@ object AlbumLookup {
             data class P(val f: FileIn, val t: RelTrack, val s: Double, val c: Double)
             val pairs = ArrayList<P>()
             for (f in files) for (t in rel.tracks) {
-                val s = maxOf(Text.similarity(f.name, t.title), 0.97 * Text.similarity(bare(f.name), bare(t.title)))
+                val s = maxOf(Text.similarity(f.name, t.title), 0.97 * Text.similarity(bare(f.name), bare(t.title)),
+                    if (sameLength(f.ms, t.ms) && titleIn(f.name, t.title)) 0.95 else 0.0)
                 if (s >= 0.6) pairs += P(f, t, s, 0.8 * s + 0.2 * durScore(f.ms, t.ms))
             }
             val usedT = HashSet<RelTrack>()
@@ -276,7 +337,8 @@ object AlbumLookup {
             val (track, map) = match(files, r)
             val count = countScore(files.size, r.tracks.size)
             val score = if (named) 0.3 * name + 0.5 * track + 0.2 * count else 0.5 * name + 0.3 * track + 0.2 * count
-            Pick(r, score, name, track, map)
+            val exact = if (named) files.count { f -> map[f.id]?.let { sameLength(f.ms, it.ms) } == true }.toDouble() / files.size else 0.0
+            Pick(r, score, name, track, map, exact)
         }.filter { p -> p.score >= 0.55 && p.map.isNotEmpty() && (p.nameScore >= 0.5 || (named && p.trackScore >= 0.8)) }
             .sortedByDescending { it.score }
             .distinctBy { Text.norm(it.release.artist) + "|" + Text.norm(it.release.title) + "|" + it.release.tracks.size }
@@ -312,6 +374,17 @@ object AlbumLookup {
     fun bestSong(name: String, ms: Long, video: Boolean, cands: List<SongCand>): SongCand? =
         cands.map { it to songScore(name, ms, video, it) }.filter { it.second >= 0.65 }
             .maxWithOrNull(compareBy({ it.second }, { -kotlin.math.abs(Text.norm(it.first.title).length - Text.norm(name).length) }))?.first
+
+    /**
+     * A song whose name doesn't say who it's by: only when the whole name is a song's title, the length is the same to
+     * the second, and nobody else has a recording like that.
+     */
+    fun songByLength(name: String, ms: Long, cands: List<SongCand>): SongCand? {
+        val f = core(words(name))
+        val fit = cands.filter { c -> kotlin.math.abs(c.ms - ms) <= 1_500 && ms > 0 && titleIn(name, c.title) &&
+            f.all { it in words(c.title) || it in words(c.artist) } }
+        return fit.firstOrNull()?.takeIf { fit.map { c -> Text.norm(c.artist) }.distinct().size == 1 }
+    }
 
     /** "Kurt Rosenwinkel Trio live at Jazzbaltica": an artist (two words or more) whose whole name starts the file name. */
     fun artistAtStart(name: String, artists: List<String>): String? {

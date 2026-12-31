@@ -256,6 +256,7 @@ class AppViewModel(internal val app: Application) : AndroidViewModel(app) {
 
     internal fun videoLong(v: VideoEntry): () -> Unit = {
         showMenu(v.title, listOf(
+            MenuItem("Edit Title & Artist…", "put wrong names right – kept in the app, since videos can't hold tags", chevron = false) { closeMenus(); editVideo.value = v },
             MenuItem("Find This Video Online", "who it's by, from its name – you check it first", chevron = false) { closeMenus(); findVideoOnline(v) },
             MenuItem("Ignore This Folder", Library.folderLabel(v.file.folder), chevron = false) { ignoreVideoFolder(v.file.folder) },
             MenuItem("Select Several…", "to delete a few at once – then press the others", chevron = false) { closeMenus(); toggleVideoPick(v.file.id) },
@@ -517,6 +518,8 @@ class AppViewModel(internal val app: Application) : AndroidViewModel(app) {
 
     /** The song whose title / artist is being edited (shows the dialog). */
     val editSong = MutableStateFlow<DTrack?>(null)
+    /** The same for a video under Videos. */
+    val editVideo = MutableStateFlow<VideoEntry?>(null)
 
     /** Main menu shows the cover full size while music plays; any key or tap brings the menu back. */
     val artMode = MutableStateFlow(false)
@@ -654,7 +657,7 @@ class AppViewModel(internal val app: Application) : AndroidViewModel(app) {
         stack += artistScreen
         // the artist page starts with All Songs / Shuffle, then the albums
         val albums = musicAlbumsOf(lib, shelf)
-        val head = 1 + (if (lib.songsOf(shelf).size > 1) 1 else 0) + (if (Text.norm(shelf) == "unknown artist") 1 else 0)
+        val head = if (shelf == "Unknown Artist") 0 else 1 // All Songs is first
         selection[artistScreen.key] = head + albums.indexOfFirst { it.key == al.key }.coerceAtLeast(0)
         val albumScreen = Screen.Album(al.key)
         selection[albumScreen.key] = tagThisRows(al).size + al.tracks.indexOfFirst { it.t.id == d.t.id }.coerceAtLeast(0)

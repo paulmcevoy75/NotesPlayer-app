@@ -101,7 +101,11 @@ internal suspend fun AppViewModel.lookupAlbum(al: AlbumEntry, thorough: Boolean 
         val name = if (by != null) "$by ${hint?.album?.ifBlank { null } ?: al.title}" else hint?.album?.ifBlank { null } ?: searchName(al)
         val files = filesOf(al)
         AlbumLookup.firstThenBackup(name, files, thorough, sureOnly,
-            first = { AlbumLookup.findBatched(name, files, thorough, AlbumLookup.itunesQueries(name, files, by), g.itunes::releases, g.itunes::withTracks) },
+            first = {
+                val byName = AlbumLookup.findBatched(name, files, thorough, AlbumLookup.itunesQueries(name, files, by), g.itunes::releases, g.itunes::withTracks)
+                if (byName.firstOrNull()?.let { AlbumLookup.sure(it, files.size) } == true) byName
+                else AlbumLookup.rank(name, files, (byName + AlbumLookup.findBySongs(name, files, g.itunes::hits, g.itunes::withTracks)).map { it.release })
+            },
             backup = { AlbumLookup.find(name, files, thorough, by,
             search = { kind, q ->
                 if (kind == "release") g.mb.searchReleases(q, 15).map { MbParse.release(it) }
@@ -109,7 +113,10 @@ internal suspend fun AppViewModel.lookupAlbum(al: AlbumEntry, thorough: Boolean 
             },
             fetch = { r -> MbParse.release(g.mb.releaseBasic(r.id) ?: throw java.io.IOException("MusicBrainz didn't answer"), r.artist) },
             ) },
-        ).take(if (thorough) 8 else 4)
+        ).take(if (thorough) 8 else 4).map { p ->
+            val now = files.associate { it.id to it.name }
+            p.copy(map = p.map.mapValues { (id, t) -> t.copy(title = AlbumLookup.keepWork(now[id].orEmpty(), t.title)) })
+        }
     } catch (e: CancellationException) { throw e } catch (_: java.io.IOException) { null } catch (_: Exception) { emptyList() }
 }
 
@@ -121,10 +128,12 @@ internal suspend fun AppViewModel.lookupAlbum(al: AlbumEntry, thorough: Boolean 
 internal suspend fun AppViewModel.lookupSong(item: SongItem): SongPick? = withContext(Dispatchers.IO) {
     try {
         val w = AlbumLookup.searchText(item.name)
-        if (w.split(' ').size < 2) return@withContext null
+        if (w.isBlank()) return@withContext null
         val quick = try { g.itunes.songs(w) } catch (_: java.io.IOException) { emptyList() }
         fun pick(c: AlbumLookup.SongCand) = SongPick(item, if (item.video) AlbumLookup.withoutArtist(item.name, c.artist) else c.title, c.artist)
         AlbumLookup.bestSong(item.name, item.ms, item.video, quick)?.let { return@withContext pick(it) }
+        // a YouTube download named only after its song: its exact length says which recording it is
+        AlbumLookup.songByLength(item.name, item.ms, quick)?.let { return@withContext pick(it) }
         val recs = g.mb.searchRecordings("recording:($w) AND artist:($w)", 15).map { o -> MbParse.song(o) }
         AlbumLookup.bestSong(item.name, item.ms, item.video, recs)?.let { c ->
             // a video keeps its own name ("… Live at Montreux 1986"); a song takes the recording's
@@ -167,6 +176,15 @@ internal fun AppViewModel.lookFor(al: AlbumEntry?, songs: List<DTrack>, artist: 
     toast("Looking for $what…"); logLookup("Looking for $what…")
     startLookup(if (al != null) LookupRun(listOf(al), emptyList(), hint = hint)
         else LookupRun(emptyList(), songs.map { typedItem(it, hint, title) }, hint = hint))
+    return true
+}
+
+/** [lookFor] for one video. */
+internal fun AppViewModel.lookForItem(item: SongItem, artist: String, title: String): Boolean {
+    pauseSearching()
+    if (g.job?.isActive == true) return false
+    toast("Looking for $artist – $title…"); logLookup("Looking for $artist – $title…")
+    startLookup(LookupRun(emptyList(), listOf(item), hint = TagHint(artist, "")))
     return true
 }
 
@@ -415,12 +433,12 @@ private fun AppViewModel.seenFile() = java.io.File(app.filesDir, "lookup_seen.tx
 private fun AppViewModel.loadSeen(): Set<String> = runCatching {
     val f = seenFile()
     val lines = f.readLines().filter { it.isNotBlank() }
-    // before 6.8 only MusicBrainz was asked: albums that weren't found get one more try
-    if (SEEN_68 in lines) lines.toSet()
-    else (lines.filter { Regex("s\\d+").matches(it) } + SEEN_68).also { f.writeText(it.joinToString("") { l -> l + "\n" }) }.toSet()
+    // before 7.0 songs weren't looked up by their lengths: what wasn't found gets one more try
+    if (SEEN_70 in lines) lines.toSet()
+    else listOf(SEEN_70).also { f.writeText(it.joinToString("") { l -> l + "\n" }) }.toSet()
 }.getOrDefault(emptySet())
 
-private const val SEEN_68 = "#6.8"
+private const val SEEN_70 = "#7.0"
 
 internal fun AppViewModel.markSeen(keys: Collection<String>) {
     if (keys.isNotEmpty()) runCatching { seenFile().appendText(keys.joinToString("") { it + "\n" }) }
@@ -455,7 +473,7 @@ internal fun AppViewModel.autoFindOnline() = viewModelScope.launch {
 
 // ---------------------------------------------------------------- track order
 
-private fun AppViewModel.orderFile() = java.io.File(app.filesDir, "order_checked_68.txt")
+private fun AppViewModel.orderFile() = java.io.File(app.filesDir, "order_checked_70.txt")
 
 /** Albums sorted by file name because nothing says their order. */
 internal fun AppViewModel.albumsWithoutOrder(): List<AlbumEntry> =

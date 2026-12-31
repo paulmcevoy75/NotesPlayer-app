@@ -324,8 +324,8 @@ fun AppViewModel.saveTagEdit(t: TagEditTarget, start: Map<org.jaudiotagger.tag.F
     // own name – would keep the album on the wrong shelf.
     if (t.folder != null && !changed[AR].isNullOrBlank() && AA !in changed) changed[AA] = changed[AR]!!.trim()
     if (changed.isEmpty()) { toast("Nothing changed"); return }
-    val songs = t.songs.filter { g.tagWriter.canWrite(it.t) }
-    if (songs.isEmpty()) { toast("These files can't be tagged (videos and some formats can't)"); return }
+    // videos can't hold tags: what you type for them is kept in the app
+    val songs = t.songs
     val items = if (t.folder == null) listOf(songs.first().t to changed)
     else songs.sortedWith(Library.trackOrder).mapIndexed { i, d ->
         val m = HashMap(changed)
@@ -337,6 +337,10 @@ fun AppViewModel.saveTagEdit(t: TagEditTarget, start: Map<org.jaudiotagger.tag.F
     }
     // a track number you type beats the online track list
     prefs.forgetPlaces(items.filter { (_, m) -> org.jaudiotagger.tag.FieldKey.TRACK in m || org.jaudiotagger.tag.FieldKey.DISC_NO in m }.map { it.first.id })
+    for ((tr, m) in items) {
+        val no = m[org.jaudiotagger.tag.FieldKey.TRACK]?.trim()?.toIntOrNull()?.takeIf { it > 0 } ?: continue
+        if (!g.tagWriter.canWrite(tr)) prefs.setPlaces(mapOf(tr.id to ((m[org.jaudiotagger.tag.FieldKey.DISC_NO]?.trim()?.toIntOrNull() ?: 1).coerceAtLeast(1) to no)))
+    }
     // show the new names straight away (they also go into the files)
     for ((tr, m) in items) {
         val nt = m[F]; val na = m[org.jaudiotagger.tag.FieldKey.ARTIST]
@@ -346,13 +350,26 @@ fun AppViewModel.saveTagEdit(t: TagEditTarget, start: Map<org.jaudiotagger.tag.F
         }
     }
     changed[org.jaudiotagger.tag.FieldKey.ALBUM]?.takeIf { it.isNotBlank() }?.let { name ->
-        songs.map { it.albumKey }.distinct().forEach { prefs.renameAlbum(it, name) }
+        // only when it's the whole album: one song's album name mustn't rename the others'
+        val ids = songs.map { it.t.id }.toSet()
+        songs.map { it.albumKey }.distinct().filter { k -> library.value.albumByKey[k]?.tracks?.all { it.t.id in ids } == true }
+            .forEach { prefs.renameAlbum(it, name) }
     }
     // the album artist you typed decides whose shelf the album is on, straight away
     changed[AA]?.let { aa -> prefs.editAlbumArtist(songs.map { it.t.id }, aa) }
-    if (g.job?.isActive == true) { toast("Saved in the app – the files get it when the current job finishes"); writeQueue.addLast(WriteOp.Fields(items)); return }
+    val writes = items.filter { g.tagWriter.canWrite(it.first) }
+    val artist = changed[AR]?.trim().orEmpty()
+    if (artist.isNotEmpty()) {
+        lookupWrites += writes
+        val al = songs.map { it.albumKey }.distinct().singleOrNull()?.takeIf { t.folder != null && !it.contains("|by:") }?.let { library.value.albumByKey[it] }
+        askFollowUp(al, songs, artist, changed[org.jaudiotagger.tag.FieldKey.ALBUM]?.trim()?.ifBlank { null } ?: al?.title.orEmpty(),
+            if (t.folder == null) changed[F]?.trim()?.ifBlank { null } ?: songs.first().title else "")
+        return
+    }
+    if (writes.isEmpty()) { toast("Saved"); return }
+    if (g.job?.isActive == true) { toast("Saved in the app – the files get it when the current job finishes"); writeQueue.addLast(WriteOp.Fields(writes)); return }
     writeQueue.clear()
-    items.chunked(400).forEach { writeQueue.addLast(WriteOp.Fields(it)) }
+    writes.chunked(400).forEach { writeQueue.addLast(WriteOp.Fields(it)) }
     nextWriteChunk()
 }
 
@@ -364,7 +381,7 @@ internal fun AppViewModel.songOptions(d: DTrack, extra: List<MenuItem> = emptyLi
     optionsMenu(d.title, listOf(d), emptyList(), deletable = true, extra = tagThisRows(d) + extra + asVideo + listOf(
         MenuItem("Why Here?", "where its title, album, artist and position came from", chevron = false) { whySong(d) },
         MenuItem("Find This Song Online", "who it's by, from its name – you check it first", chevron = false) { closeMenus(); findSongOnline(d) },
-        MenuItem("Edit Tags…", "title, artist, album, track, year, genre… written into the file", chevron = false) {
+        MenuItem("Edit Tags…", "title, artist, album, track, year, genre… " + if (g.tagWriter.canWrite(d.t)) "written into the file" else "kept in the app", chevron = false) {
             closeMenus(); tagEdit.value = TagEditTarget(listOf(d), null)
         },
         MenuItem("Edit Title & Artist…", "how it's shown here, with name suggestions", chevron = false) { closeMenus(); editSong.value = d },
@@ -381,7 +398,17 @@ fun AppViewModel.saveSongEdit(title: String, artist: String) {
         if (title.trim() == d.title) prev?.first else title,
         if (artist.trim() == d.artist) prev?.second else artist,
     )
-    toast("Saved")
+    if (artist.isNotBlank() && artist.trim() != d.artist) askFollowUp(null, listOf(d), artist.trim(), "", title.trim()) else toast("Saved")
+}
+
+/** A video's names as you typed them: it goes under that artist at once, and the app offers to look for the real one. */
+fun AppViewModel.saveVideoEdit(title: String, artist: String) {
+    val v = editVideo.value ?: return
+    editVideo.value = null
+    val t = title.trim().ifBlank { v.title }; val a = artist.trim()
+    prefs.editSong(v.file.id, t, a.ifBlank { prefs.songEdits.value[v.file.id]?.second })
+    videos.value = videos.value.map { if (it.file.id == v.file.id) withFoundNames(it) else it }
+    if (a.isNotBlank() && a != v.artist) askFollowUpVideo(v, a, t) else toast("Saved")
 }
 
 /** Everyone the library knows: artists, credited musicians, and names typed in before – most common first. */

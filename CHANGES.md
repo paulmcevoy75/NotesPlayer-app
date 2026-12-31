@@ -1,3 +1,13 @@
+# NotesPlayer 7.0 (build 88)
+
+- **Albums downloaded from YouTube** are found by their songs' names and exact lengths, whatever the folder is called.
+- The person who uploaded a video is no longer taken for its artist when the file is named "Artist - Song".
+- **Unknown Artist opens as a list** of its albums and songs, and nothing plays until you choose.
+- **Name an artist and it moves there at once**, and the app asks **Follow Up on the Hint?** to find the real track.
+- **Videos can be named too**: hold one › Edit Title & Artist, or Edit Tags. It's kept in the app, since videos can't hold tags.
+- Naming the album of one song no longer renames the whole album it was in.
+- What wasn't found before is tried once more.
+
 # NotesPlayer 6.9.1 (build 87)
 
 - **Open source**: the code is public under the GPL v3, at github.com/paulmcevoy75/NotesPlayer-app.

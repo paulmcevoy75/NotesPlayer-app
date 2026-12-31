@@ -1,49 +1,183 @@
 # NotesPlayer
 
-A free music player for Android with hardware-style controls: a big wheel, real keys, liner notes and practice tools.
+A free music player for Android that feels like a real thing in your hand: a big wheel to turn and real keys to press. It also has liner notes for your albums, tools for practising along, and a recorder.
 
-- Plays the music and videos on your phone, sorted by their tags and folders
-- Looks up badly named albums and songs online (iTunes Search, then MusicBrainz) and asks before it changes a file
-- Liner notes from MusicBrainz, Wikipedia and Discogs, plus your own PDFs
-- Speed & Loop: 25–200% speed at the same pitch, transpose, loops and section markers, for videos too
-- Recorder and voice memos, written down on the phone (Android 13 or newer)
-- Listening history, playlists, favorites, a duplicate finder and Lock Mode
-- No account, no ads, no tracking, nothing to buy
+No account, no ads, no tracking, nothing to buy. No music is included, so bring your own.
 
-No music is included. Bring your own.
+**[Download the latest version](https://github.com/paulmcevoy75/NotesPlayer-app/releases/latest)**
 
-## Download
+[All the features](#all-the-features) · [How to install it](#how-to-install-it) · [How to use it](#how-to-use-it)
 
-Get the APK from the [Releases](../../releases/latest) page. It needs Android 8.0 or newer. Open it on the phone and allow
-installing from this source if Android asks. Newer versions install over older ones and keep everything.
+<table>
+<tr>
+<td width="33%"><img src="pictures/now-playing.webp" alt="Now Playing, with the album cover above the wheel and keys"></td>
+<td width="33%"><img src="pictures/speed-and-loop.webp" alt="Speed and Loop, with one section of a song looping"></td>
+<td width="33%"><img src="pictures/visualizer.webp" alt="The Kaleidoscope visualizer"></td>
+</tr>
+<tr>
+<td align="center">Now Playing</td>
+<td align="center">Speed &amp; Loop</td>
+<td align="center">Visualizer</td>
+</tr>
+<tr>
+<td width="33%"><img src="pictures/fiddlehead.webp" alt="The Fiddlehead skin, with a curled fern for a wheel"></td>
+<td width="33%"><img src="pictures/studio-rack.webp" alt="The Studio Rack skin, in silver and amber"></td>
+<td width="33%"><img src="pictures/obsidian.webp" alt="The Obsidian skin, in black and violet"></td>
+</tr>
+<tr>
+<td align="center">Fiddlehead skin</td>
+<td align="center">Studio Rack skin</td>
+<td align="center">Obsidian skin</td>
+</tr>
+</table>
 
-Online lookups and track order are still being improved, so check a match before you approve it.
+## All the features
+
+**Playing**
+- Artists, albums, songs, playlists, folders and compilations
+- Search as you type
+- Favorites, Recently Played and Newly Added
+- Repeat all or one, shuffle an artist, a playlist, your favorites or everything
+- When an album ends: stop, repeat it, play the artist's next album, or play your favorites
+- Long tracks carry on where you stopped
+- Dots show which songs of an album you've heard, and it opens on the first one you haven't
+- Music videos by artist, full screen
+- Opens music and video files from other apps, and can save them to your library
+
+**Listening history**
+- What you listened to, day by day, with play counts
+- Most played songs
+- A ★ for every album you hear all the way through
+- Copy or share your history
+
+**Sorting and naming your music**
+- Looks up albums and songs online, and shows you the match first
+- Finds albums downloaded from YouTube by their songs' names and lengths
+- Uses what you type as a hint to find the real track
+- Puts an album's songs in the right order
+- Tag editor for one song or a whole album at once
+- Keeps compilations together, and a leader's bands on the leader's shelf
+- Shows why a song or album is where it is
+- Finds duplicates, and always keeps one copy
+- Turns songs saved as video into audio files with the same sound
+- Deletes songs, albums, folders and videos from the phone, asking first
+- Shows what's using the phone's space
+- Leaves out folders you don't want to see
+
+**Liner notes**
+- Who plays, and where and when it was recorded, when it's known
+- The story of the album, song and artist from Wikipedia
+- Sleeve notes, label and artist biography from Discogs
+- Your own PDFs with any album or artist, read in the app
+
+**Practising**
+- Speed from 25% to 200% at the same pitch
+- Key up or down by up to 12 semitones
+- Loops, with a waveform to find the exact spot
+- Section markers A, B, C and so on
+- Works on videos too
+- Spoken notes pinned to a moment in a song, written down for you
+
+**Recording**
+- Voice memos written down on your phone (Android 13 or newer)
+- Records gigs and rehearsals, and splits them into songs
+- Evens out the sound and level by itself, or leaves it as it was
+
+**Lock Mode**
+- Only the albums and playlists you picked, from 15 minutes to 4 weeks
+
+**Looks**
+- Four skins: Carbon, Fiddlehead, Studio Rack and Obsidian
+- Four visualizers that move with the music: Kaleidoscope, Kandinsky, Strings and Fractal Tree
+- Album cover or visualizer fills the screen while music plays
+- Wheel clicks, on or off
+
+**And**
+- Shares songs as files with their names filled in
+- Backs up everything the app knows to one file
+
+## How to install it
+
+You need a phone with Android 8.0 or newer.
+
+1. On your phone, open the [download page](https://github.com/paulmcevoy75/NotesPlayer-app/releases/latest).
+2. Tap the file that ends in **.apk** to download it.
+3. Open the downloaded file. If Android says it can't install apps from this source, tap **Settings**, turn on **Allow from this source**, and go back.
+4. Tap **Install**. If Play Protect says it doesn't know the app, choose **Install anyway**. It says that because the app isn't from the Play Store.
+5. Open NotesPlayer and allow it to use your music and videos.
+
+**To update**, install the newer file the same way. It goes over the old one and keeps everything.
+
+## How to use it
+
+### The wheel and the keys
+
+| | |
+|---|---|
+| **Turn the wheel** | Move through a list. In Now Playing, move through the song |
+| **Press the centre** | Choose. In Now Playing, open the song's info |
+| **Hold the centre** (or hold a row on the screen) | Options for that song, album, artist or folder |
+| **MENU** | Go back |
+| **⏮ ⏭** | Previous and next song |
+| **◀◀ ▶▶** | Back and forward through the song. Hold to keep going |
+| **⏯** | Play and pause |
+| **Repeat** | Off, repeat all, repeat one |
+| **Shuffle** | On or off |
+| **Stopwatch** | Speed & Loop, for practising |
+| **★** | Add to Favorites, or take out |
+| **●** | Double tap to record, tap to stop |
+
+You can also just tap things on the screen.
+
+### Play something
+
+Go to **Music**, then Artists, Albums, Songs, Playlists or Folders, and press the song you want. The rest of its album plays after it. **Search** on the main menu finds songs, albums, artists, memos and videos as you type.
+
+### Make a playlist
+
+Hold a song, album or artist and choose **Add to Playlist**.
+
+### Fix a song or album with the wrong name
+
+- Hold it and choose **Find This Song Online** or **Find This Album Online**. You see the match before anything changes. Lookups are still being improved, so check it.
+- If you know who it is, hold it and choose **Tag This** (under Unknown Artist), **Edit Tags** or **Edit Title & Artist**, and type the name. It moves to that artist straight away, and the app offers to look for the real track with what you typed.
+- **Settings › Organization › Find Music Online** goes through everything that has no name yet.
+
+### Read the liner notes
+
+Press **ⓘ** on an album or a song. To keep a booklet or an article with it, hold the album or artist and choose **Load PDF**.
+
+### Slow a song down and loop it
+
+1. Press the **stopwatch** key while the song plays.
+2. Turn the wheel to the spot and press **Set Start Here**, then **Set End Here**. It loops straight away.
+3. Change **Speed** and **Pitch** to suit you. **Reset Loop** puts everything back.
+4. **Add Section Marker Here** splits the song into sections A, B, C and so on. Press a letter to loop that section.
+
+### Make a note about a moment in a song
+
+In Now Playing, hold the wheel's centre, then press **●**. The music stops and listens. Say your note and press **●** again. It's written down at that moment of the song, and the music carries on.
+
+### Record
+
+Double tap **●**, and tap it to stop. Talking is saved as a voice memo and music as a recording. You can choose which in **Settings › Voice Memos & Recordings**.
+
+### Play only what you choose (Lock Mode)
+
+Hold an album or a playlist and choose **Add to Lock Mode**. Then open **Settings › Lock Mode**, set how long, and start it. Nothing else can be played until the time is up. **It can't be turned off early**, except by reinstalling the app.
+
+### Move to a new phone
+
+**Settings › Interface & About › Back Up to a File** saves what the app knows, but not your music files. Copy your music to the new phone, install NotesPlayer, and choose **Restore from a File**.
 
 ## Support
 
-If it's helping your playing, you can [leave a tip](https://paypal.me/paulmcevoyguitars). A tip unlocks nothing: everything is
-already in the app.
+If it's helping your playing, you can [leave a tip](https://paypal.me/paulmcevoyguitars). A tip unlocks nothing: everything is already in the app.
 
-Problems and ideas: [open an issue](../../issues).
+Problems and ideas: [open an issue](https://github.com/paulmcevoy75/NotesPlayer-app/issues).
 
-## Build
+## Privacy and licence
 
-You need JDK 17 or 21 and the Android SDK (API 36).
+Your music stays on your phone. The [privacy policy](PRIVACY_POLICY.md) says what is looked up online and where it goes.
 
-    ./gradlew testDebugUnitTest assemblePhone
-
-The app is in `app/build/outputs/apk/phone`. It's signed with your own debug key, so it won't install over the one from
-Releases. Back up first (Settings › Interface & About › Back Up to a File…), then uninstall that one.
-
-## Privacy
-
-See [PRIVACY_POLICY.md](PRIVACY_POLICY.md) for what is looked up online and where it goes.
-
-## License
-
-Copyright (c) 2026 Paul McEvoy.
-
-NotesPlayer is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as
-published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. It comes
-WITHOUT ANY WARRANTY. See [LICENSE](LICENSE) for the full terms, and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the
-parts made by others.
+NotesPlayer is free software, copyright (c) 2026 Paul McEvoy, under the [GNU General Public License](LICENSE), version 3 or later. It comes without any warranty. Parts made by others are listed in the [third-party notices](https://github.com/paulmcevoy75/NotesPlayer-app/blob/main/THIRD_PARTY_NOTICES.md).
