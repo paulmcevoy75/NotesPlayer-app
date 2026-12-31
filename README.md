@@ -1,6 +1,6 @@
 # NotesPlayer
 
-A free music player for Android that feels like a real thing in your hand: a big wheel to turn and real keys to press. It also has liner notes for your albums, tools for practising along, and a recorder.
+A free music player for Android that feels like a real thing in your hand: a big wheel to turn and real keys to press. It also has tools for practising along, a listening history and a recorder.
 
 No account, no ads, no tracking, nothing to buy. No music is included, so bring your own.
 
@@ -20,14 +20,14 @@ No account, no ads, no tracking, nothing to buy. No music is included, so bring 
 <td align="center">Visualizer</td>
 </tr>
 <tr>
-<td width="33%"><img src="pictures/fiddlehead.webp" alt="The Fiddlehead skin, with a curled fern for a wheel"></td>
-<td width="33%"><img src="pictures/studio-rack.webp" alt="The Studio Rack skin, in silver and amber"></td>
-<td width="33%"><img src="pictures/obsidian.webp" alt="The Obsidian skin, in black and violet"></td>
+<td width="33%"><img src="pictures/albums.webp" alt="The list of albums"></td>
+<td width="33%"><img src="pictures/song-options.webp" alt="Everything you can do with a song: add to a playlist, play next, find online, edit tags, share, delete"></td>
+<td width="33%"><img src="pictures/lock-mode.webp" alt="Lock Mode, choosing how long to lock"></td>
 </tr>
 <tr>
-<td align="center">Fiddlehead skin</td>
-<td align="center">Studio Rack skin</td>
-<td align="center">Obsidian skin</td>
+<td align="center">Your albums</td>
+<td align="center">Song options</td>
+<td align="center">Lock Mode</td>
 </tr>
 </table>
 
@@ -37,6 +37,7 @@ No account, no ads, no tracking, nothing to buy. No music is included, so bring 
 - Artists, albums, songs, playlists, folders and compilations
 - Search as you type
 - Favorites, Recently Played and Newly Added
+- Play a song or a whole album next, without losing your place
 - Repeat all or one, shuffle an artist, a playlist, your favorites or everything
 - When an album ends: stop, repeat it, play the artist's next album, or play your favorites
 - Long tracks carry on where you stopped
@@ -51,10 +52,10 @@ No account, no ads, no tracking, nothing to buy. No music is included, so bring 
 - Copy or share your history
 
 **Sorting and naming your music**
-- Looks up albums and songs online, and shows you the match first
+- Looks up albums, songs and videos that have no artist, and shows you the match first
 - Finds albums downloaded from YouTube by their songs' names and lengths
 - Uses what you type as a hint to find the real track
-- Puts an album's songs in the right order
+- Puts an album's songs in order from its online track list, when they have no track numbers
 - Tag editor for one song or a whole album at once
 - Keeps compilations together, and a leader's bands on the leader's shelf
 - Shows why a song or album is where it is
@@ -64,19 +65,16 @@ No account, no ads, no tracking, nothing to buy. No music is included, so bring 
 - Shows what's using the phone's space
 - Leaves out folders you don't want to see
 
-**Liner notes**
-- Who plays, and where and when it was recorded, when it's known
-- The story of the album, song and artist from Wikipedia
-- Sleeve notes, label and artist biography from Discogs
+**Booklets and notes**
 - Your own PDFs with any album or artist, read in the app
+- Spoken notes pinned to a moment in a song, written down for you (Android 13 or newer)
 
 **Practising**
 - Speed from 25% to 200% at the same pitch
 - Key up or down by up to 12 semitones
 - Loops, with a waveform to find the exact spot
 - Section markers A, B, C and so on
-- Works on videos too
-- Spoken notes pinned to a moment in a song, written down for you
+- Speed, loops and markers work on videos too
 
 **Recording**
 - Voice memos written down on your phone (Android 13 or newer)
@@ -115,8 +113,8 @@ You need a phone with Android 8.0 or newer.
 | | |
 |---|---|
 | **Turn the wheel** | Move through a list. In Now Playing, move through the song |
-| **Press the centre** | Choose. In Now Playing, open the song's info |
-| **Hold the centre** (or hold a row on the screen) | Options for that song, album, artist or folder |
+| **Press the centre** | Choose |
+| **Hold the centre** (or hold a row on the screen) | Options for that song, album, artist or folder. In Now Playing, notes on the song and its options |
 | **MENU** | Go back |
 | **⏮ ⏭** | Previous and next song |
 | **◀◀ ▶▶** | Back and forward through the song. Hold to keep going |
@@ -143,9 +141,9 @@ Hold a song, album or artist and choose **Add to Playlist**.
 - If you know who it is, hold it and choose **Tag This** (under Unknown Artist), **Edit Tags** or **Edit Title & Artist**, and type the name. It moves to that artist straight away, and the app offers to look for the real track with what you typed.
 - **Settings › Organization › Find Music Online** goes through everything that has no name yet.
 
-### Read the liner notes
+### Keep a booklet with an album
 
-Press **ⓘ** on an album or a song. To keep a booklet or an article with it, hold the album or artist and choose **Load PDF**.
+Hold the album or artist and choose **Load PDF**. It's then listed under **PDFs** with that album or artist.
 
 ### Slow a song down and loop it
 
