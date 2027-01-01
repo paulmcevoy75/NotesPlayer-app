@@ -10,6 +10,8 @@ import kotlinx.coroutines.launch
  * just those; nothing else can be played (no videos, voice memos or files opened from other apps). It can't be
  * turned off before the time is up: only reinstalling the app (or clearing its storage) ends it early.
  *
+ * While it's on, the app opens on that playlist's screen: its albums and playlists.
+ *
  * Lock Mode is a playlist pinned at the top of Playlists. Hold an album › Add to Lock Mode; hold a playlist ›
  * Add to Lock Mode (the whole playlist, as it is when Lock Mode is on).
  */
@@ -99,7 +101,7 @@ private fun AppViewModel.startLock(ms: Long) {
     // nothing from outside Lock Mode keeps playing
     player()?.run { stop(); clearMediaItems() }
     videos.value = emptyList()
-    stack.clear(); stack.add(Screen.Main)
+    stack.clear(); stack.add(Screen.Main); push(Screen.Music); push(Screen.PlaylistView(LOCK_ID))
     toast("Lock Mode on until ${whenText(lockEnds())}")
 }
 

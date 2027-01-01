@@ -9,5 +9,10 @@ import androidx.core.content.FileProvider
  */
 class ShareFileProvider : FileProvider() {
     override fun getType(uri: Uri): String =
-        if (uri.lastPathSegment.orEmpty().endsWith(".txt", ignoreCase = true)) "text/plain" else "application/octet-stream"
+        when {
+            uri.lastPathSegment.orEmpty().endsWith(".txt", ignoreCase = true) -> "text/plain"
+            // an update on its way to Android's installer
+            uri.lastPathSegment.orEmpty().endsWith(".apk", ignoreCase = true) -> "application/vnd.android.package-archive"
+            else -> "application/octet-stream"
+        }
 }

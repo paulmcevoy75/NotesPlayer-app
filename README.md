@@ -54,6 +54,8 @@ No account, no ads, no tracking, nothing to buy. No music is included, so bring 
 **Sorting and naming your music**
 - Looks up albums, songs and videos that have no artist, and shows you the match first
 - Finds albums downloaded from YouTube by their songs' names and lengths
+- Reads the real title from YouTube when a file still says which video it came from
+- Searches YouTube's playlists too, if you add your own free YouTube key
 - Uses what you type as a hint to find the real track
 - Puts an album's songs in order from its online track list, when they have no track numbers
 - Tag editor for one song or a whole album at once
@@ -90,6 +92,7 @@ No account, no ads, no tracking, nothing to buy. No music is included, so bring 
 
 **Lock Mode**
 - Only the albums and playlists you picked, from 15 minutes to 4 weeks
+- Opens on those albums and playlists
 
 **Looks**
 - Four skins: Carbon, Fiddlehead, Studio Rack and Obsidian
@@ -100,10 +103,11 @@ No account, no ads, no tracking, nothing to buy. No music is included, so bring 
 **And**
 - Shares songs as files with their names filled in
 - Backs up everything the app knows to one file
+- Tells you when there's a new version, and installs it from inside the app
 
 ## How to install it
 
-You need a phone with Android 8.0 or newer.
+You need a phone with Android 8.0 or newer. You do it all on the phone, so it doesn't matter whether your computer is a Mac or Windows, or whether you have one.
 
 1. On your phone, open the [download page](https://github.com/paulmcevoy75/NotesPlayer-app/releases/latest).
 2. Tap the file that ends in **.apk** to download it.
@@ -111,7 +115,9 @@ You need a phone with Android 8.0 or newer.
 4. Tap **Install**. If Play Protect says it doesn't know the app, choose **Install anyway**. It says that because the app isn't from the Play Store.
 5. Open NotesPlayer and allow it to use your music and videos.
 
-**To update**, install the newer file the same way. It goes over the old one and keeps everything.
+**To update**, choose **Settings › Interface & About › Check for Updates**, then **Update Now**. The app also looks once a day by itself, and you can turn that off. The first time, Android asks you to allow NotesPlayer to install apps.
+
+Versions before 7.2 don't have this yet: install the newer file the same way as the first time. It goes over the old one and keeps everything.
 
 ## How to use it
 

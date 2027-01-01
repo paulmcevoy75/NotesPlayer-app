@@ -132,5 +132,6 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         if (hasAudioPermission()) vm.onPermission(true)
+        vm.updateOnResume()
     }
 }

@@ -102,6 +102,12 @@ class Http(private val userAgent: String) {
         @Suppress("UNREACHABLE_CODE") null
     }
 
+    /** One GET, once: status (-1: no answer) and text, which is kept for errors too. */
+    suspend fun get(url: String): Pair<Int, String?> = withContext(Dispatchers.IO) {
+        val (code, body) = fetch(url, "application/json", keepErrorBody = true)
+        code to body?.toString(Charsets.UTF_8)
+    }
+
     /** POST a form; returns (status, body) and keeps the body of 4xx replies so callers can read API errors. */
     suspend fun postForm(url: String, form: Map<String, String>): Pair<Int, String?> = withContext(Dispatchers.IO) {
         var attempt = 0

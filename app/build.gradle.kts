@@ -25,8 +25,10 @@ android {
         minSdk = 26
         // Google Play requires Android 16 (API 36) for new apps and updates since Aug 31, 2026
         targetSdk = 36
-        versionCode = 89
-        versionName = "7.1"
+        versionCode = 90
+        versionName = "7.2"
+        // Updates itself from GitHub: only the phone build, because Google Play doesn't allow it
+        buildConfigField("boolean", "SELF_UPDATE", "false")
         // Shown in Settings, so you can tell which build is on the phone
         buildConfigField(
             "String", "BUILD_TIME",
@@ -70,6 +72,7 @@ android {
             initWith(getByName("release"))
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += listOf("release")
+            buildConfigField("boolean", "SELF_UPDATE", "true")
         }
     }
     compileOptions {
@@ -125,6 +128,8 @@ dependencies {
 
     // Automatic checks (app/src/test), run on GitHub with every build
     testImplementation("junit:junit:4.13.2")
+    // the real JSON reader: the checks have only Android's empty one otherwise
+    testImplementation("org.json:json:20240303")
     // The licences screen is an AppCompat activity, so the app must compile against AppCompat too
     implementation("androidx.appcompat:appcompat:1.7.0")
 }

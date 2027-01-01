@@ -1,6 +1,6 @@
 # NotesPlayer – Privacy Policy
 
-*Last updated: December 30, 2026*
+*Last updated: January 1, 2027*
 
 NotesPlayer is a music player. It has no accounts, no advertising and no analytics, and its developer runs no
 server: nothing you do in the app is sent to the developer.
@@ -30,10 +30,16 @@ services over encrypted connections (HTTPS):
 | AcoustID (acoustid.org) | An audio fingerprint – a short code describing the sound, not the sound itself | When you identify music by sound |
 | Wikipedia (wikipedia.org) | Album, artist and song names | When you open liner notes |
 | Discogs (discogs.com) | Album and artist names, Discogs release and artist IDs | Only if you add your own Discogs token: when you open liner notes, and to identify music |
-| YouTube (googleapis.com) | Artist and song names | Only if you add your own YouTube Data API key |
+| YouTube (youtube.com) | The ID of a video | When a file you look up says which YouTube video it came from, to read that video's title |
+| YouTube API Services (googleapis.com) | Album, artist and song names, and your key | Only if you add your own YouTube key: when iTunes and MusicBrainz have no match |
+| GitHub (github.com) | Nothing but the request for the newest version; the update itself if you choose to install it | Once a day, in the app from GitHub. Settings › Interface & About turns it off |
 
 These services receive your phone's internet address as part of any connection, and handle data under their
 own privacy policies. NotesPlayer does not send them anything that identifies you.
+
+NotesPlayer uses YouTube API Services for the playlist search. By adding a YouTube key you agree to the
+[YouTube Terms of Service](https://www.youtube.com/t/terms); Google's [Privacy Policy](https://www.google.com/policies/privacy)
+applies to what it receives. NotesPlayer never sees or asks for your YouTube or Google account.
 
 ## Tips
 
@@ -44,6 +50,7 @@ under its own privacy policy. The app sends nothing and doesn't learn whether yo
 
 - **Music and audio, Videos**: to list and play your music and videos.
 - **Microphone**: only when you press the record key, for recordings, voice memos and spoken notes.
+- **Install apps**: only in the app from GitHub, and only to install its own updates when you press Update.
 - **Notifications**: playback controls, recording in progress, and "songs to check" after identifying.
 
 NotesPlayer does not ask for your location, contacts, photos or any account.

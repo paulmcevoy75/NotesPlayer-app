@@ -6,6 +6,7 @@ import com.clickwheel.app.data.VideoEntry
 import com.clickwheel.app.meta.AlbumLookup
 import com.clickwheel.app.meta.MbParse
 import com.clickwheel.app.meta.Text
+import com.clickwheel.app.meta.YouTubeNames
 import com.clickwheel.app.model.Track
 import com.clickwheel.app.model.s
 import org.jaudiotagger.tag.FieldKey
@@ -27,13 +28,14 @@ import kotlinx.coroutines.withContext
  *    as soon as that album is found;
  *  · loose songs and videos (and the songs of albums that weren't found) one by one, shown a dozen to a screen
  *    with a tick each, as soon as a dozen are found.
+ * What neither of them surely has is looked for on YouTube straight away (VmYouTube.kt).
  * Nothing changes until you approve it. What you approve shows in the library straight away; the tags go into the
  * files together at the end, so Android asks only once. Videos can't hold tags: their names are kept in the app,
  * and they go under the artist's Live & Videos. Everything that happens is listed in Settings › Organization.
  */
 
 /** A loose song or video to look up. */
-internal class SongItem(val id: Long, val fileName: String, val ms: Long, val track: Track?, val video: Boolean, typed: String? = null) {
+internal class SongItem(val id: Long, val fileName: String, val ms: Long, val track: Track?, val video: Boolean, val typed: String? = null, val uri: android.net.Uri? = track?.uri) {
     /** What to search for: what you typed (Tag This), or else the file's name. */
     val name = typed ?: AlbumLookup.songName(fileName)
 }
@@ -73,7 +75,7 @@ internal fun AppViewModel.songsToFind(): List<SongItem> =
 /** Videos that nothing names an artist for. */
 internal fun AppViewModel.videosToFind(): List<SongItem> =
     videos.value.filter { it.artist == "Unknown Artist" && it.file.id !in lookupSongs }
-        .map { SongItem(it.file.id, it.file.fileName, it.file.durationMs, null, true) }
+        .map { SongItem(it.file.id, it.file.fileName, it.file.durationMs, null, true, uri = it.file.uri) }
 
 /** Everything: albums, then loose songs and videos. */
 fun AppViewModel.findAllOnline() = findOnline(albumsToFind(), songsToFind() + videosToFind())
@@ -82,7 +84,7 @@ fun AppViewModel.findSongOnline(d: DTrack) =
     findOnline(emptyList(), listOf(SongItem(d.t.id, d.t.fileName, d.t.durationMs, d.t, d.t.mime.startsWith("video"))))
 
 fun AppViewModel.findVideoOnline(v: VideoEntry) =
-    findOnline(emptyList(), listOf(SongItem(v.file.id, v.file.fileName, v.file.durationMs, null, true)))
+    findOnline(emptyList(), listOf(SongItem(v.file.id, v.file.fileName, v.file.durationMs, null, true, uri = v.file.uri)))
 
 /** What to search for: the album's name, with its artist in front when that's known. */
 private fun searchName(al: AlbumEntry): String =
@@ -97,10 +99,16 @@ private fun filesOf(al: AlbumEntry) = al.tracks.map { AlbumLookup.FileIn(it.t.id
 /** The best matches for one album, best first (empty if nothing fits). Null when there was no answer. [sureOnly]: only a sure match will do. */
 internal suspend fun AppViewModel.lookupAlbum(al: AlbumEntry, thorough: Boolean = false, hint: TagHint? = null, sureOnly: Boolean = false): List<AlbumLookup.Pick>? = withContext(Dispatchers.IO) {
     try {
-        val by = hint?.artist?.ifBlank { null } ?: if (al.artist == "Unknown Artist") AlbumLookup.likelyArtist(al.tracks.map { it.artist }) else null
+        // what the videos they came from are really called, when the files still say which ones
+        val sources = if (sureOnly || al.artist != "Unknown Artist") emptyMap() else al.tracks.mapNotNull { d ->
+            sourceVideo(d.t.id, d.t.uri, d.t.fileName)?.let { d.t.id to YouTubeNames.credit(it) }
+        }.toMap()
+        val by = hint?.artist?.ifBlank { null } ?: if (al.artist == "Unknown Artist")
+            AlbumLookup.likelyArtist(al.tracks.map { it.artist }) ?: AlbumLookup.likelyArtist(al.tracks.map { sources[it.t.id]?.first.orEmpty() }) else null
         val name = if (by != null) "$by ${hint?.album?.ifBlank { null } ?: al.title}" else hint?.album?.ifBlank { null } ?: searchName(al)
-        val files = filesOf(al)
-        AlbumLookup.firstThenBackup(name, files, thorough, sureOnly,
+        val files = filesOf(al).map { f -> sources[f.id]?.let { f.copy(name = it.second) } ?: f }
+        var missed: java.io.IOException? = null
+        val usual = try { AlbumLookup.firstThenBackup(name, files, thorough, sureOnly,
             first = {
                 val byName = AlbumLookup.findBatched(name, files, thorough, AlbumLookup.itunesQueries(name, files, by), g.itunes::releases, g.itunes::withTracks)
                 if (byName.firstOrNull()?.let { AlbumLookup.sure(it, files.size) } == true) byName
@@ -113,7 +121,11 @@ internal suspend fun AppViewModel.lookupAlbum(al: AlbumEntry, thorough: Boolean 
             },
             fetch = { r -> MbParse.release(g.mb.releaseBasic(r.id) ?: throw java.io.IOException("MusicBrainz didn't answer"), r.artist) },
             ) },
-        ).take(if (thorough) 8 else 4).map { p ->
+        ) } catch (e: java.io.IOException) { if (sureOnly) throw e; missed = e; emptyList() }
+        // no sure match: YouTube is asked straight away
+        val tube = if (sureOnly || (!thorough && usual.firstOrNull()?.let { AlbumLookup.sure(it, files.size) } == true)) emptyList() else youtubeAlbums(name, files)
+        if (usual.isEmpty() && tube.isEmpty()) missed?.let { throw it }
+        (if (tube.isEmpty()) usual else (usual + tube).sortedByDescending { it.score }).take(if (thorough) 8 else 4).map { p ->
             val now = files.associate { it.id to it.name }
             p.copy(map = p.map.mapValues { (id, t) -> t.copy(title = AlbumLookup.keepWork(now[id].orEmpty(), t.title)) })
         }
@@ -127,21 +139,36 @@ internal suspend fun AppViewModel.lookupAlbum(al: AlbumEntry, thorough: Boolean 
  */
 internal suspend fun AppViewModel.lookupSong(item: SongItem): SongPick? = withContext(Dispatchers.IO) {
     try {
+        // a file that says which video it came from: that video's title and channel
+        val source = if (item.typed != null) null else item.uri?.let { sourceVideo(item.id, it, item.fileName) }?.let { YouTubeNames.credit(it) }?.takeIf { it.first != null }
+        if (source != null) {
+            val (a, t) = source
+            val store = try { AlbumLookup.bestSong("$a $t", item.ms, item.video, g.itunes.songs(AlbumLookup.searchText("$a $t"))) } catch (_: java.io.IOException) { null }
+            return@withContext SongPick(item, if (item.video) t else store?.title ?: t, store?.artist ?: a!!)
+        }
+        try { songByName(item) } catch (e: java.io.IOException) { songOnYouTube(item) ?: throw e } ?: songOnYouTube(item)
+    } catch (e: CancellationException) { throw e } catch (e: java.io.IOException) { throw e } catch (_: Exception) { null }
+}
+
+private suspend fun AppViewModel.songOnYouTube(item: SongItem): SongPick? =
+    if (!g.youtube.enabled || !AlbumLookup.informative(item.name)) null
+    else YouTubeNames.songOf(item.name, item.ms, g.youtube.songs(item.name))?.let { (a, t) -> SongPick(item, if (item.video) AlbumLookup.withoutArtist(item.name, a) else t, a) }
+
+private suspend fun AppViewModel.songByName(item: SongItem): SongPick? {
         val w = AlbumLookup.searchText(item.name)
-        if (w.isBlank()) return@withContext null
+        if (w.isBlank()) return null
         val quick = try { g.itunes.songs(w) } catch (_: java.io.IOException) { emptyList() }
         fun pick(c: AlbumLookup.SongCand) = SongPick(item, if (item.video) AlbumLookup.withoutArtist(item.name, c.artist) else c.title, c.artist)
-        AlbumLookup.bestSong(item.name, item.ms, item.video, quick)?.let { return@withContext pick(it) }
+        AlbumLookup.bestSong(item.name, item.ms, item.video, quick)?.let { return pick(it) }
         // a YouTube download named only after its song: its exact length says which recording it is
-        AlbumLookup.songByLength(item.name, item.ms, quick)?.let { return@withContext pick(it) }
+        AlbumLookup.songByLength(item.name, item.ms, quick)?.let { return pick(it) }
         val recs = g.mb.searchRecordings("recording:($w) AND artist:($w)", 15).map { o -> MbParse.song(o) }
         AlbumLookup.bestSong(item.name, item.ms, item.video, recs)?.let { c ->
             // a video keeps its own name ("… Live at Montreux 1986"); a song takes the recording's
-            return@withContext pick(c)
+            return pick(c)
         }
         val artists = g.mb.searchArtists("artist:($w)", 8).map { a -> a.s("name") }
-        AlbumLookup.artistAtStart(item.name, artists)?.let { a -> SongPick(item, AlbumLookup.withoutArtist(item.name, a), a) }
-    } catch (e: CancellationException) { throw e } catch (e: java.io.IOException) { throw e } catch (_: Exception) { null }
+        return AlbumLookup.artistAtStart(item.name, artists)?.let { a -> SongPick(item, AlbumLookup.withoutArtist(item.name, a), a) }
 }
 
 /** Adds a line to the running list in Settings › Organization (newest first). */
@@ -224,7 +251,7 @@ private fun AppViewModel.reviewNext(run: LookupRun) {
                 // not found as an album: its songs are tried one by one ("Movies", "Random Music")
                 run.noMatch += al.title
                 logLookup("✗ ${al.title} – not found as an album; its songs are tried one by one")
-                if (run.auto) markSeen(listOf(al.key))
+                if (run.auto) { markSeen(listOf(al.key)); youtubeLater(al.key) }
                 run.songs += if (run.hint != null) al.tracks.map { typedItem(it, run.hint) }
                     else al.tracks.map { SongItem(it.t.id, it.t.fileName, it.t.durationMs, it.t, it.t.mime.startsWith("video")) }
                 run.i++; continue
@@ -246,7 +273,7 @@ private fun AppViewModel.showReview(run: LookupRun, al: AlbumEntry, picks: List<
     val year = if (r.year.isNotBlank()) " (${r.year})" else ""
     val multiDisc = r.tracks.map { it.disc }.distinct().size > 1
     val items = buildList {
-        add(MenuItem("Apply: ${r.artist} – ${r.title}$year", "${p.map.size} of ${al.tracks.size} song(s) matched · was “${al.title}”", chevron = false) {
+        add(MenuItem("Apply: ${r.artist} – ${r.title}$year", "${p.map.size} of ${al.tracks.size} song(s) matched${if (r.id.startsWith("yt:")) " · from a YouTube playlist" else ""} · was “${al.title}”", chevron = false) {
             applyPick(al, p); run.applied++; run.i++; closeMenus(); reviewNext(run)
         })
         if (k + 1 < picks.size) picks[k + 1].release.let { n ->
@@ -333,7 +360,7 @@ private fun AppViewModel.findSongs(run: LookupRun) {
             if (p != null) run.found += p
             else {
                 run.songsMissed++
-                if (run.auto) markSeen(listOf("s${it.id}"))
+                if (run.auto) { markSeen(listOf("s${it.id}")); youtubeLater("s${it.id}") }
                 logLookup("✗ ${it.name} – the name doesn't say who it's by")
             }
         }
@@ -433,12 +460,15 @@ private fun AppViewModel.seenFile() = java.io.File(app.filesDir, "lookup_seen.tx
 private fun AppViewModel.loadSeen(): Set<String> = runCatching {
     val f = seenFile()
     val lines = f.readLines().filter { it.isNotBlank() }
-    // before 7.0 songs weren't looked up by their lengths: what wasn't found gets one more try
-    if (SEEN_70 in lines) lines.toSet()
-    else listOf(SEEN_70).also { f.writeText(it.joinToString("") { l -> l + "\n" }) }.toSet()
+    // before 7.2 YouTube wasn't asked: what wasn't found gets one more try
+    if (SEEN_MARK in lines) lines.toSet()
+    else listOf(SEEN_MARK).also { f.writeText(it.joinToString("") { l -> l + "\n" }) }.toSet()
 }.getOrDefault(emptySet())
 
-private const val SEEN_70 = "#7.0"
+private const val SEEN_MARK = "#7.2"
+
+/** Everything that wasn't found is looked up once more (there's somewhere new to look). */
+internal fun AppViewModel.forgetSeen() { runCatching { seenFile().writeText(SEEN_MARK + "\n") } }
 
 internal fun AppViewModel.markSeen(keys: Collection<String>) {
     if (keys.isNotEmpty()) runCatching { seenFile().appendText(keys.joinToString("") { it + "\n" }) }
@@ -465,7 +495,7 @@ internal fun AppViewModel.autoFindOnline() = viewModelScope.launch {
     checkOrder(auto = true)
     g.job?.join()
     if (lockActive()) return@launch
-    val seen = loadSeen()
+    val seen = loadSeen() - takeYoutubeLater()
     val albums = leastTried(albumsToFind().filter { it.key !in seen })
     val songs = (songsToFind() + videosToFind()).filter { "s${it.id}" !in seen }
     findOnline(albums, songs, auto = true)

@@ -138,7 +138,7 @@ object AlbumLookup {
 
     /** How far two lengths of the same recording may be apart: YouTube copies keep them nearly to the second. */
     private const val SAME_MS = 2_500L
-    private fun sameLength(a: Long, b: Long) = a > 0 && b > 0 && kotlin.math.abs(a - b) <= SAME_MS
+    internal fun sameLength(a: Long, b: Long) = a > 0 && b > 0 && kotlin.math.abs(a - b) <= SAME_MS
 
     /** Is all of a track's title in the file's name ("1. Danza" in "Prokofiev 4 Pieces, Op. 32 1. Danza")? */
     private fun titleIn(fileName: String, title: String): Boolean {

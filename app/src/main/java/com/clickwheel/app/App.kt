@@ -57,6 +57,7 @@ data class WorkState(
 class Graph(app: Application) {
     val prefs = Prefs(app)
     val http = Http("NotesPlayer/${BuildConfig.VERSION_NAME} ( $CONTACT )")
+    val updater = com.clickwheel.app.data.Updater(app, "NotesPlayer/${BuildConfig.VERSION_NAME} ( $CONTACT )")
     val mb = MusicBrainz(http, File(app.cacheDir, "mb"))
     val itunes = com.clickwheel.app.meta.ITunes(http)
     val wiki = Wikipedia(http)
@@ -72,7 +73,8 @@ class Graph(app: Application) {
     val tagWriter = TagWriter(app)
     val videos = VideoLibrary(app, http)
     val playlists = Playlists(app)
-    val youtube = com.clickwheel.app.meta.YouTube(http) { prefs.youtubeKey.value }
+    val youtube = com.clickwheel.app.meta.YouTube(http::get, { prefs.youtubeKey.value },
+        { prefs.youtubePaused.value.toLongOrNull() ?: 0L }, { prefs.youtubePaused.set(it.toString()) })
     /** When the small "leave a tip" card may show. */
     val tips = com.clickwheel.app.data.Tips(app)
     val pdfNotes = com.clickwheel.app.data.PdfNotes(app)

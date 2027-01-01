@@ -129,6 +129,9 @@ class AppViewModel(internal val app: Application) : AndroidViewModel(app) {
         toast(if (t.isBlank()) "Token cleared" else "Token saved – Discogs is now searched too")
     }
 
+    /** Shows the YouTube key entry dialog. */
+    val youtubeDialog = MutableStateFlow(false)
+
     /** Shows the AcoustID key entry dialog. */
     val keyDialog = MutableStateFlow(false)
 
@@ -654,7 +657,8 @@ class AppViewModel(internal val app: Application) : AndroidViewModel(app) {
         startApplied = true
         if (stack.size > 1) return // something else (a notification, a shared file) already opened a screen
         when (prefs.startScreen.value) {
-            "artists" -> { push(Screen.Music); push(Screen.Artists) }
+            // Lock Mode: its own albums and playlists, not the artists
+            "artists" -> { push(Screen.Music); push(if (lockActive()) Screen.PlaylistView(LOCK_ID) else Screen.Artists) }
             "playing" -> {
                 val d = library.value.byId[prefs.lastTrack] ?: run { push(Screen.Music); push(Screen.Artists); return }
                 if (playerState.value.count == 0) {
@@ -688,6 +692,12 @@ class AppViewModel(internal val app: Application) : AndroidViewModel(app) {
     // ------------------------------------------------------------ the tip card (VmTips.kt)
 
     val tipCard = MutableStateFlow(false)
+
+    // ------------------------------------------------------------ updates from GitHub (VmUpdate.kt)
+
+    val update = MutableStateFlow<com.clickwheel.app.data.UpdateState>(com.clickwheel.app.data.UpdateState.None)
+    /** A downloaded update waiting for Android's "allow from this source". */
+    internal var updateFile: java.io.File? = null
 
     // ------------------------------------------------------------ backup to a file
 

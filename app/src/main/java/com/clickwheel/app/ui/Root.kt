@@ -125,6 +125,7 @@ import com.clickwheel.app.tapItem
 import com.clickwheel.app.title
 import com.clickwheel.app.leaveTip
 import com.clickwheel.app.tipLater
+import com.clickwheel.app.saveYoutubeKey
 import com.clickwheel.app.tipsOff
 import com.clickwheel.app.toast
 import com.clickwheel.app.touched
@@ -178,6 +179,21 @@ fun ClickWheelApp(vm: AppViewModel) {
             onSave = { vm.saveDiscogsToken(it) },
             label = "Token",
             link = "Open discogs.com/settings/developers ›" to { runCatching { uri.openUri("https://www.discogs.com/settings/developers") } },
+        )
+    }
+    val showYoutube by vm.youtubeDialog.collectAsStateWithLifecycle()
+    if (showYoutube) {
+        val uri = LocalUriHandler.current
+        NameDialog(
+            title = "YouTube Key",
+            hint = "Optional and free. Lets NotesPlayer look through YouTube playlists for music that isn't on iTunes or MusicBrainz. " +
+                "In Google Cloud: make a project, turn on “YouTube Data API v3”, then Credentials → Create credentials → API key, and paste it here. " +
+                "By using it you agree to YouTube's Terms of Service (youtube.com/t/terms).",
+            initial = vm.prefs.youtubeKey.value,
+            onCancel = { vm.youtubeDialog.value = false },
+            onSave = { vm.saveYoutubeKey(it) },
+            label = "Key",
+            link = "Open Google Cloud ›" to { runCatching { uri.openUri("https://console.cloud.google.com/apis/library/youtube.googleapis.com") } },
         )
     }
     val saving by vm.saveDialog.collectAsStateWithLifecycle()
@@ -617,10 +633,14 @@ private fun MenuList(vm: AppViewModel, screen: Screen, modifier: Modifier) {
     val dupPicked by vm.dupPicked.collectAsStateWithLifecycle()
     val lockOn by vm.lockOn.collectAsStateWithLifecycle()
     val lookupLog by vm.lookupLog.collectAsStateWithLifecycle()
+    val update by vm.update.collectAsStateWithLifecycle()
+    val ytKey by vm.prefs.youtubeKey.collectAsStateWithLifecycle()
+    val ytPaused by vm.prefs.youtubePaused.flow.collectAsStateWithLifecycle()
+    val updateCheck by vm.prefs.updateCheck.flow.collectAsStateWithLifecycle()
     // the Speed & Loop and Annotate rows show the current time, so refresh them a few times a second there
     var clock by remember { mutableIntStateOf(0) }
     LaunchedEffect(screen) { if (screen == Screen.Loop || screen == Screen.Annotate) while (true) { delay(250); clock++ } }
-    val more = listOf(heard, notesV, secV, annBusy, annNow, lastSaved, albumEnd, repeatP, resumeLong, vizOn, vizStyle, recKind, ps.mediaId, memoPicked, videoPicked, dups, dupPicked, shuffleAll, bgIdentify, lockOn, lookupLog)
+    val more = listOf(heard, notesV, secV, annBusy, annNow, lastSaved, albumEnd, repeatP, resumeLong, vizOn, vizStyle, recKind, ps.mediaId, memoPicked, videoPicked, dups, dupPicked, shuffleAll, bgIdentify, lockOn, lookupLog, update, updateCheck, ytKey, ytPaused)
     val items = remember(screen, lib, work, hasQueue, perm, scanned, version, theme, clicks, replace, cover, key, trust, vids, hidden, vfolders, pls, dgt, loopState, clock, openedFile, favs, recKey, recBusy, recSplit, memos, recPolish, recOneTap, pdfWork, pdfsV, pdfVersion, storage, query, ignoredV, inFolders, startOn, fullW, lang, more) {
         if (com.clickwheel.app.data.WheelCheck.running) com.clickwheel.app.data.WheelCheck.menuBuilds.incrementAndGet()
         vm.items(screen)

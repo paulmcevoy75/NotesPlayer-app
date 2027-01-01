@@ -40,6 +40,12 @@ internal fun AppViewModel.settingsGroup(name: String): List<MenuItem> {
         "Lock Mode" -> lockSettingsItems()
         "Tags & Library" -> listOf(
             MenuItem("Discogs Token", if (prefs.discogsToken.value.isBlank()) "Optional – more liner notes for box sets" else "Set ✓", chevron = false) { discogsDialog.value = true },
+            MenuItem("YouTube Key", when {
+                prefs.youtubeKey.value.isBlank() -> "Optional – finds your downloads in YouTube playlists"
+                prefs.youtubePaused.value == KEY_REFUSED -> "YouTube didn't accept it yet – press to check it or try again"
+                g.youtube.paused -> "Set ✓ · today's 100 searches are used up, goes on tomorrow"
+                else -> "Set ✓"
+            }, chevron = false) { youtubeDialog.value = true },
             MenuItem("Removed Folders", "${prefs.hidden.value.size}") { push(Screen.Hidden) },
             MenuItem("Rescan Library", "${lib.songs.size} songs", chevron = false) { rescan(); toast("Rescanning…") },
         )
@@ -76,6 +82,7 @@ internal fun AppViewModel.settingsGroup(name: String): List<MenuItem> {
             add(MenuItem("Language", languageName(prefs.language.value) + " · for voice memos (menus are in English for now)") { languageMenu() })
             add(MenuItem("Back Up to a File…", "everything NotesPlayer knows, in one file", chevron = false) { backupRequests.tryEmit(backupName()) })
             add(MenuItem("Restore from a File…", "on a new phone, or after reinstalling", chevron = false) { if (!lockBlocks("Restoring a backup")) restoreRequests.tryEmit(Unit) })
+            addAll(updateSettings())
             add(MenuItem("Build", "${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE}) · ${BuildConfig.BUILD_TIME}", chevron = false))
             add(MenuItem("Wheel Check", if (com.clickwheel.app.data.WheelCheck.running) "checking – keep turning the wheel" else "if the wheel stutters: turn it for 15 seconds, then send the report", chevron = false) { wheelCheck() })
             lastCrash()?.let { lines -> add(MenuItem("Last Crash", lines.getOrNull(1)?.take(60)) { showCrash(lines) }) }
@@ -183,6 +190,7 @@ fun AppViewModel.items(s: Screen): List<MenuItem> {
         Screen.Main -> buildList {
             if (!hasPermission.value) add(MenuItem("Allow Music Access", "tap to grant") { permissionRequests.tryEmit(Unit) })
             if (recState.value.active) add(MenuItem("● Recording", "tap ● to stop · open for options") { push(Screen.Recorder) })
+            updateRow()?.let { add(it) }
             if (playerState.value.count > 0) add(MenuItem("Now Playing") { push(Screen.NowPlaying) })
             if (playerState.value.count > 0 && prefs.visualizerOn.value) add(MenuItem("Visualizer", "pictures that move with the music") { push(Screen.Visualizer) })
             add(MenuItem("Music") { push(Screen.Music) })
@@ -201,6 +209,7 @@ fun AppViewModel.items(s: Screen): List<MenuItem> {
             add(MenuItem("Settings") { push(Screen.Settings) })
         }
         Screen.Music -> buildList {
+            if (lockOn.value) add(MenuItem("Albums & Playlists", "what's in Lock Mode") { push(Screen.PlaylistView(LOCK_ID)) })
             add(MenuItem("Artists", "${shownArtists(lib).size}") { push(Screen.Artists) })
             add(MenuItem("Albums", "${lib.albums.count { isMusicAlbum(it) }}") { push(Screen.Albums) })
             add(MenuItem("Songs", "${lib.songs.size}") { push(Screen.Songs) })
@@ -414,7 +423,7 @@ fun AppViewModel.items(s: Screen): List<MenuItem> {
             MenuItem("Lock Mode", if (lockActive()) "on · ${timeLeft()} left" else "play only the Lock Mode playlist, for minutes to weeks") { push(Screen.SettingsGroup("Lock Mode")) },
             MenuItem("History", "what you've listened to, and how often") { push(Screen.History) },
             MenuItem("Playback", "when an album ends, shuffle all, long tracks, visualizer") { push(Screen.SettingsGroup("Playback")) },
-            MenuItem("Tags & Library", "removed folders, rescan, Discogs") { push(Screen.SettingsGroup("Tags & Library")) },
+            MenuItem("Tags & Library", "YouTube, Discogs, removed folders, rescan") { push(Screen.SettingsGroup("Tags & Library")) },
             MenuItem("Voice Memos & Recordings", "● key, splitting, sound") { push(Screen.SettingsGroup("Voice Memos & Recordings")) },
             MenuItem("Videos", "folders, how they're listed") { push(Screen.SettingsGroup("Videos")) },
             MenuItem("Interface & About", "skin, start screen, language, backup") { push(Screen.SettingsGroup("Interface & About")) },
@@ -479,7 +488,9 @@ internal fun AppViewModel.creditsMenu() {
         MenuItem("Chromaprint", "the audio fingerprint, ported to Kotlin · © Lukáš Lalinský, MIT licence", chevron = false),
         MenuItem("Wikipedia", "liner notes · text CC BY-SA 4.0, credited where it's shown", chevron = false),
         MenuItem("Discogs", "Data provided by Discogs · discogs.com", chevron = false),
-        MenuItem("YouTube", "titles of videos, only with your own YouTube Data API key", chevron = false),
+        MenuItem("YouTube", "titles of the videos your files came from · playlists, with your own key · opens YouTube's terms", chevron = false) {
+            shareRequests.tryEmit(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://www.youtube.com/t/terms")))
+        },
         MenuItem("Open-Source Licenses", "every library NotesPlayer uses") { licensesRequests.tryEmit(Unit) },
     ))
 }
@@ -488,7 +499,11 @@ internal fun AppViewModel.privacyMenu() {
     showMenu("Privacy", listOf(
         MenuItem("Your music stays on your phone", "nothing is uploaded; there are no accounts, ads or tracking", chevron = false),
         MenuItem("Looking songs up", "song names go to Apple (iTunes) and MusicBrainz, audio fingerprints to AcoustID", chevron = false),
+        MenuItem("YouTube", "if a file says which video it came from, YouTube is asked for its title; names are searched there only with your own key", chevron = false),
         MenuItem("Liner notes", "album, song and artist names go to MusicBrainz and Wikipedia when you open them (and Discogs, if you add a token)", chevron = false),
+    ) + (if (!BuildConfig.SELF_UPDATE) emptyList() else listOf(
+        MenuItem("Updates", "once a day the app asks GitHub for the newest version number; you can turn that off", chevron = false),
+    )) + listOf(
         MenuItem("PDFs you attach", "copied into the app and shown on the phone; never sent anywhere", chevron = false),
         MenuItem("Voice memos and notes", "recorded and written down on the phone; the words never leave it", chevron = false),
         MenuItem("Listening history", "kept only on the phone (and in your own backups)", chevron = false),

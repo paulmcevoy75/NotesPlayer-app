@@ -132,7 +132,7 @@ class Prefs(context: Context) {
     }
 
     private val _youtubeKey = MutableStateFlow(sp.getString("youtubeKey", "").orEmpty())
-    /** Optional YouTube Data API key: lets NotesPlayer find the video a rip came from. */
+    /** Optional YouTube Data API key: playlists and videos are searched for what iTunes and MusicBrainz don't have. */
     val youtubeKey: StateFlow<String> = _youtubeKey
     fun setYoutubeKey(k: String) { _youtubeKey.value = k.trim(); sp.edit().putString("youtubeKey", k.trim()).apply() }
 
@@ -234,6 +234,12 @@ class Prefs(context: Context) {
     val restoreOffered63 = BoolPref("restoreOffered63", false)
     /** Lock Mode: until when (ms since 1970, "0" = off) only the Lock Mode playlist's songs exist. */
     val lockUntil = StrPref("lockUntil", "0")
+    /** YouTube's searches for today are used up: until when (ms since 1970). */
+    val youtubePaused = StrPref("youtubePaused", "0")
+    /** Look on GitHub once a day for a newer version; when that was last done, and the version you've been told about. */
+    val updateCheck = BoolPref("updateCheck", true)
+    val updateChecked = StrPref("updateChecked", "0")
+    val updateTold = StrPref("updateTold", "")
     /** Which visualizer: "kaleido", "kandinsky", "strings" or "tree". */
     val vizStyle = StrPref("vizStyle", "kaleido")
 

@@ -1,3 +1,14 @@
+# NotesPlayer 7.2 (build 90)
+
+- **Updates from inside the app**: once a day it looks on GitHub for a newer version and offers it. Press **Update Now** and
+  Android's own install screen opens; everything you have stays. Settings › Interface & About has **Check for Updates** and a switch.
+- **Music downloaded from YouTube**: when a file still says which video it came from, its real title and artist are read from YouTube.
+- **YouTube playlists are searched** as soon as iTunes and MusicBrainz have no sure match, with your own free key
+  (Settings › Tags & Library › YouTube Key). A playlist only counts when its songs fit yours by name and to the second.
+  Google allows 100 searches a day; the rest goes on the next day.
+- **Lock Mode opens on its albums and playlists** instead of the artists.
+- What wasn't found before is tried once more.
+
 # NotesPlayer 7.1 (build 89)
 
 - **Liner notes are back**: press ⓘ on an album or a song for who plays what, where and when it was recorded, who wrote it,
