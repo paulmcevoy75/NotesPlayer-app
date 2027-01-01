@@ -66,6 +66,8 @@ class Graph(app: Application) {
     val fingerprinter = AudioFingerprinter(app)
     val artwork = AndroidArtwork(app, http)
     val store = InfoStore(app)
+    val notesFinder = com.clickwheel.app.meta.NotesFinder(mb, enricher)
+    val onlineNotes = com.clickwheel.app.data.NotesStore(File(app.filesDir, "online_notes"))
     val library = MusicLibrary(app)
     val tagWriter = TagWriter(app)
     val videos = VideoLibrary(app, http)

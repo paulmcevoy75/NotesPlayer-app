@@ -35,7 +35,7 @@ fun AppViewModel.renameAlbumTo(name: String) {
 
 internal fun AppViewModel.albumMenu(al: AlbumEntry) = optionsMenu(al.title, al.tracks, listOf(al.folder), deletable = true,
     deleteLabel = "Delete Album…" to "deletes its ${al.tracks.size} song file(s) from your phone", extra = tagThisRows(al) + listOfNotNull(
-    al.releaseId?.let { r -> MenuItem("Liner Notes", null, chevron = false) { closeMenus(); push(Screen.Notes(null, r)) } },
+    if (hasNotes(al)) MenuItem("Liner Notes", "who plays, and the story of the album", chevron = false) { closeMenus(); push(Screen.Notes(null, al.key)) } else null,
     if (lockActive()) null else MenuItem("Add to Lock Mode", "only Lock Mode's songs can be played while it's on", chevron = false) { closeMenus(); addAlbumToLock(al) },
     MenuItem("Why Here?", "where this album's name and artist came from", chevron = false) { whyAlbum(al) },
     MenuItem("Find This Album Online", "by its name – you check the match before anything changes", chevron = false) { closeMenus(); findOnline(listOf(al)) },
@@ -50,11 +50,8 @@ internal fun AppViewModel.albumMenu(al: AlbumEntry) = optionsMenu(al.title, al.t
 
 /** What the ⓘ in the title bar opens on this screen (album liner notes), or null for no ⓘ. */
 fun AppViewModel.infoAction(s: Screen): (() -> Unit)? {
-    val rel = when (s) {
-        is Screen.Album -> library.value.albumByKey[s.albumKey]?.releaseId
-        else -> null
-    } ?: return null
-    return { push(Screen.Notes(null, rel)) }
+    val al = (s as? Screen.Album)?.let { library.value.albumByKey[it.albumKey] }?.takeIf { hasNotes(it) } ?: return null
+    return { push(Screen.Notes(null, al.key)) }
 }
 
 fun AppViewModel.optionsMenu(what: String, songs: List<DTrack>, folders: Collection<String>, extra: List<MenuItem> = emptyList(), deletable: Boolean = false,

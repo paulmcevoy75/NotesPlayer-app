@@ -67,6 +67,7 @@ import com.clickwheel.app.loopSetEnd
 import com.clickwheel.app.loopSetStart
 import com.clickwheel.app.loopSpeedBy
 import com.clickwheel.app.memoFor
+import com.clickwheel.app.hasNotes
 import com.clickwheel.app.notes
 import com.clickwheel.app.notesFor
 import com.clickwheel.app.openAnnotate
@@ -133,12 +134,11 @@ fun NowPlayingView(vm: AppViewModel) {
                 Text(d?.album ?: ps.album, fontSize = 14.sp, color = Lcd.sub, maxLines = 3, overflow = TextOverflow.Ellipsis, style = Balanced)
                 Spacer(Modifier.height(6.dp))
                 Row(
-                    Modifier.clickable(enabled = d?.info != null) { vm.openNotesForCurrent() },
+                    Modifier.clickable(enabled = d != null && vm.hasNotes(d)) { vm.openNotesForCurrent() },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    InfoButton(enabled = d?.info != null, tint = Lcd.link) { vm.openNotesForCurrent() }
-                    Text(if (d?.info != null) "Song info" else "Not identified yet", fontSize = 12.sp,
-                        color = if (d?.info != null) Lcd.link else Lcd.sub)
+                    InfoButton(enabled = d != null && vm.hasNotes(d), tint = Lcd.link) { vm.openNotesForCurrent() }
+                    Text("Song info", fontSize = 12.sp, color = if (d != null && vm.hasNotes(d)) Lcd.link else Lcd.sub)
                 }
                 val nv by vm.annotationsVersion.collectAsStateWithLifecycle()
                 val noteCount = remember(d?.t?.id, nv) { d?.t?.id?.let { vm.notesFor(it).size } ?: 0 }
@@ -298,7 +298,9 @@ fun NotesView(vm: AppViewModel, screen: Screen.Notes) {
     val version by vm.store.version.collectAsStateWithLifecycle()
     val lib by vm.library.collectAsStateWithLifecycle()
     val pdfVersion by vm.pdfNotesVersion.collectAsStateWithLifecycle()
-    val data = remember(screen, version, lib, pdfVersion) { vm.notes(screen) }
+    val online by vm.g.onlineNotes.version.collectAsStateWithLifecycle()
+    val statuses by vm.notesStatus.collectAsStateWithLifecycle()
+    val data = remember(screen, version, lib, pdfVersion, online, statuses) { vm.notes(screen) }
     val scroll = rememberScrollState()
     LaunchedEffect(screen) {
         vm.notesScroll.collect { scroll.animateScrollBy(it * 90f) }
@@ -322,7 +324,12 @@ fun NotesView(vm: AppViewModel, screen: Screen.Notes) {
         }
         if (a == null && t == null) {
             if (data.pdf.isEmpty() && data.pdfOverview.isEmpty() && data.myNotes.isEmpty()) {
-                Text("No information yet. Use Organization first.", color = Lcd.sub, fontSize = 14.sp)
+                data.file?.let {
+                    Text(it.title, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Lcd.text)
+                    Text(it.artist, fontSize = 14.sp, color = Lcd.text)
+                    Spacer(Modifier.height(8.dp))
+                }
+                Text(data.status ?: "No liner notes yet.", color = Lcd.sub, fontSize = 14.sp)
                 return@Column
             }
             // not identified, but a PDF talks about it
@@ -334,15 +341,16 @@ fun NotesView(vm: AppViewModel, screen: Screen.Notes) {
             }
             PdfSections(data)
             MyNotes(vm, data)
+            data.status?.let { Text(it, color = Lcd.sub, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp)) }
             return@Column
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             CoverArt(a?.coverUrl, data.file?.t, Modifier.size(88.dp))
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                Text(t?.title ?: a?.title.orEmpty(), fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Lcd.text)
-                Text(t?.artist ?: a?.artist.orEmpty(), fontSize = 14.sp, color = Lcd.text)
-                if (t != null) Text(a?.title ?: t.album, fontSize = 13.sp, color = Lcd.sub, fontStyle = FontStyle.Italic)
+                Text(data.file?.title ?: a?.title.orEmpty(), fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Lcd.text)
+                Text(data.file?.artist ?: a?.artist.orEmpty(), fontSize = 14.sp, color = Lcd.text)
+                if (data.file != null) Text(a?.title?.ifBlank { null } ?: data.file.album, fontSize = 13.sp, color = Lcd.sub, fontStyle = FontStyle.Italic)
                 val meta = listOfNotNull(
                     a?.date?.takeIf { it.isNotBlank() },
                     a?.label?.takeIf { it.isNotBlank() },
@@ -352,6 +360,8 @@ fun NotesView(vm: AppViewModel, screen: Screen.Notes) {
                 if (!a?.genres.isNullOrEmpty()) Text(a!!.genres.joinToString(", "), fontSize = 12.sp, color = Lcd.sub)
             }
         }
+
+        data.status?.let { Text(it, color = Lcd.sub, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp)) }
 
         if (t == null && data.pdfCredits.isNotEmpty()) {
             SectionHead(if (data.french) "Sur cet enregistrement" else "On this recording")
@@ -400,7 +410,7 @@ fun NotesView(vm: AppViewModel, screen: Screen.Notes) {
                 SectionHead("Album details")
                 a.infobox.forEach { (k, v) -> CreditLine(Credit(k, v)) }
             }
-            if (t == null && data.albumTracks.isNotEmpty()) {
+            if (data.file == null && data.albumTracks.isNotEmpty()) {
                 SectionHead("Tracks")
                 data.albumTracks.forEach { tr ->
                     val num = if (tr.discTotal > 1) "${tr.discNumber}-${tr.trackNumber}" else "${tr.trackNumber}"
@@ -431,7 +441,7 @@ fun NotesView(vm: AppViewModel, screen: Screen.Notes) {
                 Para(it)
                 WikiMore(vm, a.artistWikiUrl)
             }
-            DiscogsMore(vm, a)
+            if (a.releaseId.isNotBlank()) DiscogsMore(vm, a)
         }
         Spacer(Modifier.height(14.dp))
         Text(

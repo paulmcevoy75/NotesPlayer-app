@@ -68,11 +68,7 @@ internal fun AppViewModel.toggleFavorite() {
 
 fun AppViewModel.openNotesForCurrent() {
     val d = currentTrack() ?: return
-    val info = d.info
-    if (info == null) {
-        if (g.pdfNotes.has(d.t.id) || g.annotations.notes(d.t.id).isNotEmpty()) push(Screen.Notes(d.t.id, null))
-        else toast("No liner notes for this song yet")
-    } else push(Screen.Notes(d.t.id, info.releaseId))
+    if (hasNotes(d)) push(Screen.Notes(d.t.id, d.albumKey)) else toast("No liner notes for your own recordings")
 }
 
 internal fun AppViewModel.changeVolume(d: Int) {
@@ -235,7 +231,7 @@ internal fun AppViewModel.nowPlayingMenu() {
         }
         add(MenuItem("Annotate…", "stop and say something about this moment of the song") { closeMenus(); openAnnotate() })
         if (prefs.visualizerOn.value) add(MenuItem("Visualizer", "pictures that move with the music") { closeMenus(); push(Screen.Visualizer) })
-        if (d != null && (d.info != null || g.pdfNotes.has(d.t.id))) add(MenuItem("Song Info") { closeMenus(); openNotesForCurrent() })
+        if (d != null && hasNotes(d)) add(MenuItem("Song Info") { closeMenus(); openNotesForCurrent() })
     }
     if (d == null) { showMenu("Now Playing", extra + MenuItem("Cancel", null, chevron = false) { closeMenus() }); return }
     songOptions(d, extra)

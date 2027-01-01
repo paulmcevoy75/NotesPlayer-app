@@ -1,3 +1,11 @@
+# NotesPlayer 7.1 (build 89)
+
+- **Liner notes are back**: press ⓘ on an album or a song for who plays what, where and when it was recorded, who wrote it,
+  and the story of the album and the artist from Wikipedia. Not every album has all of it online.
+- They're looked up the first time you open them, kept on the phone, and then open without a connection.
+- They only add something to read: names, tags and track order stay as they are.
+- Discogs is only asked when you add your own free token, because it no longer answers without one.
+
 # NotesPlayer 7.0 (build 88)
 
 - **Albums downloaded from YouTube** are found by their songs' names and exact lengths, whatever the folder is called.

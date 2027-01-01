@@ -488,7 +488,7 @@ internal fun AppViewModel.privacyMenu() {
     showMenu("Privacy", listOf(
         MenuItem("Your music stays on your phone", "nothing is uploaded; there are no accounts, ads or tracking", chevron = false),
         MenuItem("Looking songs up", "song names go to Apple (iTunes) and MusicBrainz, audio fingerprints to AcoustID", chevron = false),
-        MenuItem("Liner notes", "album and artist names go to Wikipedia (and Discogs, if you add a token)", chevron = false),
+        MenuItem("Liner notes", "album, song and artist names go to MusicBrainz and Wikipedia when you open them (and Discogs, if you add a token)", chevron = false),
         MenuItem("PDFs you attach", "copied into the app and shown on the phone; never sent anywhere", chevron = false),
         MenuItem("Voice memos and notes", "recorded and written down on the phone; the words never leave it", chevron = false),
         MenuItem("Listening history", "kept only on the phone (and in your own backups)", chevron = false),

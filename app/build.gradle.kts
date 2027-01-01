@@ -25,8 +25,8 @@ android {
         minSdk = 26
         // Google Play requires Android 16 (API 36) for new apps and updates since Aug 31, 2026
         targetSdk = 36
-        versionCode = 88
-        versionName = "7.0"
+        versionCode = 89
+        versionName = "7.1"
         // Shown in Settings, so you can tell which build is on the phone
         buildConfigField(
             "String", "BUILD_TIME",

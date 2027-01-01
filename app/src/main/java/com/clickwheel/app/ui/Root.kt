@@ -107,6 +107,7 @@ import com.clickwheel.app.items
 import com.clickwheel.app.knownMusicians
 import com.clickwheel.app.loopSection
 import com.clickwheel.app.memoFor
+import com.clickwheel.app.hasNotes
 import com.clickwheel.app.notesFor
 import com.clickwheel.app.onWheel
 import com.clickwheel.app.openNotesForCurrent
@@ -1056,7 +1057,7 @@ private fun NowPlayingBox(vm: AppViewModel) {
                     overflow = TextOverflow.Ellipsis, style = Balanced, lineHeight = 14.sp)
             }
         }
-        InfoButton(enabled = d?.info != null, tint = Lcd.headText) { vm.openNotesForCurrent() }
+        InfoButton(enabled = d != null && vm.hasNotes(d), tint = Lcd.headText) { vm.openNotesForCurrent() }
     }
 }
 

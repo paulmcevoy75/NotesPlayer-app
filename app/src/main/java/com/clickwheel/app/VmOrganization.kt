@@ -196,22 +196,6 @@ fun AppViewModel.whyAlbum(al: AlbumEntry) {
 /** A song's name in lists, with a ★ when it's a favorite. */
 fun AppViewModel.songLabel(d: DTrack) = if (d.t.id in prefs.favorites.value) "${d.title}  ★" else d.title
 
-fun AppViewModel.notes(s: Screen.Notes): NotesData {
-    val track = s.trackId?.let { store.track(it) }
-    val album = store.album(s.releaseId ?: track?.releaseId)
-    val file = s.trackId?.let { library.value.byId[it] }
-    val albumTracks = if (track == null && album != null)
-        library.value.songs.mapNotNull { it.info }.filter { it.releaseId == album.releaseId }
-            .sortedWith(compareBy({ it.discNumber }, { it.trackNumber }))
-    else emptyList()
-    val anyId = s.trackId ?: albumTracks.firstOrNull()?.trackId
-        ?: library.value.songs.firstOrNull { it.info?.releaseId != null && it.info.releaseId == album?.releaseId }?.t?.id
-    return NotesData(track, album, file, albumTracks,
-        s.trackId?.let { g.pdfNotes.forTrack(it) }.orEmpty(), anyId?.let { g.pdfNotes.overviewFor(it) }.orEmpty(),
-        s.trackId?.let { g.pdfNotes.creditsFor(it) }.orEmpty(), french,
-        s.trackId?.let { g.annotations.notes(it) }.orEmpty())
-}
-
 fun AppViewModel.stopWork() {
     g.job?.cancel()
 }
@@ -341,6 +325,7 @@ fun AppViewModel.exportAll() {
  * biography): found through the album's MusicBrainz links to Discogs. Null if Discogs doesn't know it.
  */
 suspend fun AppViewModel.discogsFor(a: AlbumInfo): com.clickwheel.app.meta.Discogs.Extras? {
+    if (!g.discogs.canSearch) return null // Discogs answers nobody without a token
     discogsExtras[a.releaseId]?.let { return it }
     val x = withContext(Dispatchers.IO) {
         runCatching {

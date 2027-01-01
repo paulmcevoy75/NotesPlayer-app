@@ -366,7 +366,7 @@ class AppViewModel(internal val app: Application) : AndroidViewModel(app) {
     fun push(s: Screen) {
         if (s == Screen.NowPlaying) stack.remove(Screen.NowPlaying)
         stack.add(s)
-        if (s is Screen.Notes) fillNotesLater(s.trackId, s.releaseId)
+        if (s is Screen.Notes) findNotes(s)
         if (s is Screen.Album || s is Screen.Folder || s is Screen.PlaylistView) placeCursor(s)
     }
 
@@ -391,31 +391,9 @@ class AppViewModel(internal val app: Application) : AndroidViewModel(app) {
         }
     }
 
-    internal val notesTried = java.util.Collections.synchronizedSet(HashSet<String>())
-
-    /** Identification is kept quick; Wikipedia notes for a song or album are fetched the first time they're opened. */
-    internal fun fillNotesLater(trackId: Long?, releaseId: String?) {
-        g.scope.launch {
-            runCatching {
-                releaseId?.let { r ->
-                    val a = store.album(r)
-                    // Notes found by an earlier version that don't even name the artist were for something else.
-                    val wrong = a?.wikiSummary != null && !g.wiki.mentions(a.wikiTitle.orEmpty() + " " + a.wikiSummary, a.artist)
-                    if (a != null && wrong) store.putAlbum(a.copy(wikiTitle = null, wikiSummary = null, wikiUrl = null, infobox = emptyList(), personnel = emptyList()))
-                    val cur = store.album(r)
-                    if (cur != null && (!cur.wikiChecked || wrong) && notesTried.add("a$r")) store.putAlbum(g.enricher.deepen(cur.copy(wikiChecked = false)))
-                }
-                trackId?.let { id ->
-                    val t = store.track(id)
-                    if (t != null && t.wikiSummary == null && notesTried.add("t$id")) {
-                        g.enricher.songWiki(t.title, t.artist)?.let { p ->
-                            store.putTrack(t.copy(wikiTitle = p.title, wikiSummary = p.summary, wikiUrl = p.url))
-                        }
-                    }
-                }
-            }
-        }
-    }
+    /** Liner notes being looked up, by their key: what the page says meanwhile. */
+    internal val notesStatus = MutableStateFlow<Map<String, String>>(emptyMap())
+    internal val notesLocks = java.util.concurrent.ConcurrentHashMap<String, kotlinx.coroutines.sync.Mutex>()
 
     /** Full-screen video's slow-downer is on (clock pressed). */
     val videoSlowMode = MutableStateFlow(false)

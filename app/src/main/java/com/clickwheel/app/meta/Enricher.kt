@@ -129,7 +129,7 @@ class Enricher(private val mb: MusicBrainz, private val wiki: Wikipedia, private
      */
     suspend fun album(rel: JSONObject, deep: Boolean = true): AlbumInfo {
         val id = rel.s("id")
-        albumMemo[id]?.takeIf { deep.not() || it.wikiChecked }?.let { return it }
+        albumMemo[id]?.takeIf { deep.not() || (it.wikiChecked && it.wikiSummary != null) }?.let { return it }
         val rg = rel.obj("release-group")
         val rgId = rg?.s("id")?.ifBlank { null }
         val ac = rel.arr("artist-credit")
@@ -208,7 +208,25 @@ class Enricher(private val mb: MusicBrainz, private val wiki: Wikipedia, private
     /** A song's Wikipedia article, looked up when its notes are first opened. */
     suspend fun songWiki(title: String, artist: String): WikiPage? {
         val key = "q:" + Text.norm(title) + "|" + Text.norm(artist)
-        return songWikiMemo.getOrPut(key) { Box(runCatching { wiki.findSong(title, artist) }.getOrNull()?.let { wiki.summary(it) }) }.v
+        songWikiMemo[key]?.v?.let { return it }
+        return runCatching { wiki.findSong(title, artist) }.getOrNull()?.let { wiki.summary(it) }?.also { songWikiMemo[key] = Box(it) }
+    }
+
+    /** Who plays on one recording (its own MusicBrainz entry; empty when there's none), with no album. */
+    fun song(rec: JSONObject, title: String, artist: String): TrackInfo {
+        val p = parseRelations(rec.arr("relations").objects())
+        val works = p.works.map { parseRelations(it.arr("relations").objects()) }
+        return TrackInfo(0, "", rec.s("id"), title, artist, "", artist, 0, 0, 1, 1, "", "", 1.0,
+            performers = p.performers, writers = mergeCredits(p.writers + works.flatMap { it.writers }),
+            otherCredits = p.others, recordingNotes = p.notes)
+    }
+
+    /** Only the artist's story, for a song without a known album. */
+    suspend fun artistOnly(artist: String): AlbumInfo? {
+        val key = "n:" + Text.norm(artist)
+        val p = artistWikiMemo[key]?.v ?: runCatching { wiki.findArtist(artist) }.getOrNull()?.let { wiki.summary(it) }?.also { artistWikiMemo[key] = Box(it) } ?: return null
+        return AlbumInfo("", null, "", artist, null, "", "", "", "", emptyList(), null, emptyList(), null, null, null,
+            emptyList(), emptyList(), p.title, p.summary, p.url)
     }
 
     /** Fill in an album's Wikipedia notes (album article, infobox, personnel, artist bio) after a quick identification. */

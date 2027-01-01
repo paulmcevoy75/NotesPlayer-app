@@ -19,7 +19,7 @@ sealed class Screen(val key: String) {
     data object Folders : Screen("folders")
     data class Folder(val folder: String) : Screen("folder:$folder")
     data object NowPlaying : Screen("nowplaying")
-    data class Notes(val trackId: Long?, val releaseId: String?) : Screen("notes:$trackId:$releaseId")
+    data class Notes(val trackId: Long?, val albumKey: String?) : Screen("notes:$trackId:$albumKey")
     data object Identify : Screen("identify")
     data object Settings : Screen("settings")
     data object Skins : Screen("skins")
@@ -122,5 +122,7 @@ data class NotesData(
     val french: Boolean = false,
     /** Your own spoken notes on this song (Annotate), in song order. */
     val myNotes: List<com.clickwheel.app.data.Note> = emptyList(),
+    /** What to say while the online notes are on their way, or why there are none. */
+    val status: String? = null,
 )
 data class VolumeUi(val level: Float = 0f, val shownAt: Long = 0L)

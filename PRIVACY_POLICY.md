@@ -29,7 +29,7 @@ services over encrypted connections (HTTPS):
 | MusicBrainz (musicbrainz.org) and the Cover Art Archive | Song, album and artist names; album IDs | When you identify music or open liner notes |
 | AcoustID (acoustid.org) | An audio fingerprint – a short code describing the sound, not the sound itself | When you identify music by sound |
 | Wikipedia (wikipedia.org) | Album, artist and song names | When you open liner notes |
-| Discogs (discogs.com) | Album and artist names, Discogs release and artist IDs | When you open liner notes (and to identify music, if you add your own Discogs token) |
+| Discogs (discogs.com) | Album and artist names, Discogs release and artist IDs | Only if you add your own Discogs token: when you open liner notes, and to identify music |
 | YouTube (googleapis.com) | Artist and song names | Only if you add your own YouTube Data API key |
 
 These services receive your phone's internet address as part of any connection, and handle data under their

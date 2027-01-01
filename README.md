@@ -1,6 +1,6 @@
 # NotesPlayer
 
-A free music player for Android that feels like a real thing in your hand: a big wheel to turn and real keys to press. It also has tools for practising along, a listening history and a recorder.
+A free music player for Android that feels like a real thing in your hand: a big wheel to turn and real keys to press. It finds liner notes for your music, and it also has tools for practising along, a listening history and a recorder.
 
 No account, no ads, no tracking, nothing to buy. No music is included, so bring your own.
 
@@ -20,12 +20,12 @@ No account, no ads, no tracking, nothing to buy. No music is included, so bring 
 <td align="center">Visualizer</td>
 </tr>
 <tr>
-<td width="33%"><img src="pictures/albums.webp" alt="The list of albums"></td>
+<td width="33%"><img src="pictures/liner-notes.webp" alt="Liner notes for an album: who plays, where and when it was recorded, and its story"></td>
 <td width="33%"><img src="pictures/song-options.webp" alt="Everything you can do with a song: add to a playlist, play next, find online, edit tags, share, delete"></td>
 <td width="33%"><img src="pictures/lock-mode.webp" alt="Lock Mode, choosing how long to lock"></td>
 </tr>
 <tr>
-<td align="center">Your albums</td>
+<td align="center">Liner notes</td>
 <td align="center">Song options</td>
 <td align="center">Lock Mode</td>
 </tr>
@@ -64,6 +64,13 @@ No account, no ads, no tracking, nothing to buy. No music is included, so bring 
 - Deletes songs, albums, folders and videos from the phone, asking first
 - Shows what's using the phone's space
 - Leaves out folders you don't want to see
+
+**Liner notes**
+- Who plays what, where and when it was recorded, and who wrote it
+- The story of the album, the song and the artist, from Wikipedia
+- Kept on the phone once you've opened them, so they work without a connection
+- More from Discogs, if you add your own free token
+- Not every album has all of this online
 
 **Booklets and notes**
 - Your own PDFs with any album or artist, read in the app
@@ -140,6 +147,10 @@ Hold a song, album or artist and choose **Add to Playlist**.
 - Hold it and choose **Find This Song Online** or **Find This Album Online**. You see the match before anything changes. Lookups are still being improved, so check it.
 - If you know who it is, hold it and choose **Tag This** (under Unknown Artist), **Edit Tags** or **Edit Title & Artist**, and type the name. It moves to that artist straight away, and the app offers to look for the real track with what you typed.
 - **Settings › Organization › Find Music Online** goes through everything that has no name yet.
+
+### Read the liner notes
+
+Open an album or play a song, and press **ⓘ** at the top of the screen. The first time needs a connection and can take a little while. Nothing in your music is changed.
 
 ### Keep a booklet with an album
 

@@ -76,6 +76,10 @@ class MusicBrainz(private val http: Http, private val cacheDir: File) {
     suspend fun recording(id: String): JSONObject? =
         get("recording/$id", mapOf("inc" to "releases+release-groups+media+artist-credits"))
 
+    /** One recording with its musicians, studio and composers. */
+    suspend fun recordingFull(id: String): JSONObject? =
+        get("recording/$id", mapOf("inc" to "artist-credits+artist-rels+place-rels+area-rels+work-rels+work-level-rels"))
+
     suspend fun releaseGroup(id: String): JSONObject? = get("release-group/$id", mapOf("inc" to "url-rels+genres"))
     suspend fun artist(id: String): JSONObject? = get("artist/$id", mapOf("inc" to "url-rels"))
     suspend fun work(id: String): JSONObject? = get("work/$id", mapOf("inc" to "url-rels+artist-rels"))
