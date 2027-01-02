@@ -49,6 +49,7 @@ No account, no ads, no tracking, nothing to buy. No music is included, so bring 
 - What you listened to, day by day, with play counts
 - Most played songs
 - A ★ for every album you hear all the way through
+- A list for every month: each full album and single track you heard, and how many times
 - Copy or share your history
 
 **Sorting and naming your music**

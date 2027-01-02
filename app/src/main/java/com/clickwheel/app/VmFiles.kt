@@ -35,6 +35,7 @@ fun AppViewModel.renameAlbumTo(name: String) {
 
 internal fun AppViewModel.albumMenu(al: AlbumEntry) = optionsMenu(al.title, al.tracks, listOf(al.folder), deletable = true,
     deleteLabel = "Delete Album…" to "deletes its ${al.tracks.size} song file(s) from your phone", extra = tagThisRows(al) + listOfNotNull(
+    heardInFullRow(al),
     if (hasNotes(al)) MenuItem("Liner Notes", "who plays, and the story of the album", chevron = false) { closeMenus(); push(Screen.Notes(null, al.key)) } else null,
     if (lockActive()) null else MenuItem("Add to Lock Mode", "only Lock Mode's songs can be played while it's on", chevron = false) { closeMenus(); addAlbumToLock(al) },
     MenuItem("Why Here?", "where this album's name and artist came from", chevron = false) { whyAlbum(al) },

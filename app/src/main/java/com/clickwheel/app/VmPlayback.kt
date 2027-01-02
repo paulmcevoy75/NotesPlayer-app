@@ -247,6 +247,8 @@ fun AppViewModel.currentTrack(): DTrack? = playerState.value.mediaId?.toLongOrNu
 internal fun AppViewModel.scrub(delta: Int, base: Long = 3000L) {
     val p = player() ?: return
     val now = System.currentTimeMillis()
+    // a song only moves on the second click of a turn, so a thumb resting on the wheel doesn't shift it
+    if (now - lastScrub > 3000 && base >= 2000L) { lastScrub = now; scrubRun = 0; return }
     scrubRun = if (now - lastScrub < 120) (scrubRun + 1).coerceAtMost(40) else 0
     lastScrub = now
     val step = base * (1 + scrubRun / 8)

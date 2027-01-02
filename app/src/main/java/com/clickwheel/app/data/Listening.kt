@@ -32,6 +32,53 @@ class Listening(context: Context) {
         val albumKey: String, val since: Long = 0,
     )
 
+    /** One month: when it began, each album heard in full in it, and each song heard on its own, most often first. [Heard.last]: the latest time. */
+    class Month(val start: Long, val albums: List<Heard>, val songs: List<Heard> = emptyList()) { val listens get() = albums.sumOf { it.times } }
+    class Heard(val last: Entry, val times: Int)
+
+    companion object {
+        fun monthStart(t: Long): Long = Calendar.getInstance().apply {
+            timeInMillis = t
+            set(Calendar.DAY_OF_MONTH, 1); set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
+
+        /** The songs heard on their own: not the ones that were part of hearing a whole album. */
+        fun singles(entries: List<Entry>): List<Entry> {
+            val albums = entries.filter { it.kind == 'A' }.groupBy { it.albumKey }
+            return entries.filter { it.kind == 'T' }.groupBy { it.albumKey }.flatMap { (k, songs) ->
+                // an album's start is noted near the end of its first song, a little after that song was logged
+                val spans = albums[k].orEmpty().map { a ->
+                    val first = songs.filter { it.at < a.since && a.since - it.at < 3 * 3_600_000L }.maxOfOrNull { it.at }
+                    (first ?: a.since)..a.at
+                }
+                songs.filter { s -> spans.none { s.at in it } }
+            }.sortedBy { it.at }
+        }
+
+        private fun <K> counted(es: List<Entry>, key: (Entry) -> K) = es.groupBy(key).values.map { l -> Heard(l.maxBy { it.at }, l.size) }
+            .sortedWith(compareByDescending<Heard> { it.times }.thenByDescending { it.last.at })
+
+        /** How often each album was heard all the way through (in the month it was finished) and each single song, month by month, newest first. */
+        fun byMonth(entries: List<Entry>): List<Month> {
+            val albums = entries.filter { it.kind == 'A' }.groupBy { monthStart(it.at) }
+            val songs = singles(entries).groupBy { monthStart(it.at) }
+            return (albums.keys + songs.keys).sortedDescending().map { m ->
+                Month(m, counted(albums[m].orEmpty()) { it.albumKey }, counted(songs[m].orEmpty()) { it.trackId })
+            }
+        }
+
+        /** A month as text to copy or share. */
+        fun monthText(m: Month): String = buildString {
+            append(monthName(m.start)).append('\n')
+            if (m.albums.isNotEmpty()) append("  Full albums\n")
+            for (h in m.albums) append("    ${h.times}×  ${h.last.album} – ${h.last.artist}\n")
+            if (m.songs.isNotEmpty()) append("  Single tracks\n")
+            for (h in m.songs) append("    ${h.times}×  ${h.last.title}").append(if (h.last.artist.isNotBlank()) " – ${h.last.artist}\n" else "\n")
+        }
+
+        fun monthName(start: Long): String = SimpleDateFormat("MMMM yyyy", Locale.getDefault()).format(Date(start))
+    }
+
     /** [done]: every song had its dot and the album was logged; the dots stay up until the next song heard. */
     private class Progress(val dots: MutableSet<Long>, var since: Long, var updated: Long, var done: Boolean = false)
 
@@ -223,7 +270,7 @@ class Listening(context: Context) {
         if (list.isEmpty()) { sb.append("Nothing yet.\n"); return sb.toString() }
         val albums = list.filter { it.kind == 'A' }
         // songs that were part of an album heard in full are shown as that album
-        fun inFullAlbum(e: Entry) = albums.any { a -> a.albumKey == e.albumKey && e.at in a.since..a.at }
+        val single = singles(entries).toHashSet()
         val counts = entries.filter { it.kind == 'T' }.groupBy { it.trackId }
         val albumCounts = entries.filter { it.kind == 'A' }.groupBy { it.albumKey }
         val cal = Calendar.getInstance()
@@ -236,7 +283,7 @@ class Listening(context: Context) {
                     sb.append("  ★ ").append(e.album).append(" – ").append(e.artist).append(" (whole album")
                     if (c.size > 1) sb.append(", ${c.size} times since ${short.format(Date(c.minOf { it.at }))}")
                     sb.append(")\n")
-                } else if (!inFullAlbum(e)) {
+                } else if (e in single) {
                     val c = counts[e.trackId].orEmpty()
                     sb.append("  ").append(e.title)
                     if (e.artist.isNotBlank()) sb.append(" – ").append(e.artist)
@@ -262,6 +309,12 @@ class Listening(context: Context) {
                 val e = es.last()
                 sb.append("  ${all.size}×  ${e.album} – ${e.artist}  (since ${short.format(Date(all.minOf { it.at }))})\n")
             }
+        }
+        // from everything kept, so a month the period cuts through isn't shown short
+        val months = byMonth(entries).filter { it.start >= monthStart(from) }
+        if (months.isNotEmpty()) {
+            sb.append("\nMONTH BY MONTH\n")
+            for (m in months) sb.append(monthText(m))
         }
         return sb.toString()
     }

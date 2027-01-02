@@ -1,3 +1,13 @@
+# NotesPlayer 7.3 (build 91)
+
+- **Month by Month** (Settings › History): a list for every month of each album you heard all the way through and each single track,
+  with how many times. It includes what you've already listened to, and a month can be copied or shared. Hold an album for its own count.
+- In History, the first song of an album you heard in full no longer also shows up by itself.
+- **No more jumping around in a song**: pressing the middle of the wheel, or a thumb resting on it, could move the song by 15 seconds
+  or more, even while paused. Now only a real turn does.
+- **Long tracks start at the beginning when an album reaches them**. They only carry on where you stopped when you go to them yourself.
+- The phone is kept awake for the music while the screen is off, so the sound shouldn't drop out.
+
 # NotesPlayer 7.2 (build 90)
 
 - **Updates from inside the app**: once a day it looks on GitHub for a newer version and offers it. Press **Update Now** and

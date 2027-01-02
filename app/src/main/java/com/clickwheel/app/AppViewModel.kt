@@ -536,7 +536,10 @@ class AppViewModel(internal val app: Application) : AndroidViewModel(app) {
         if (list.isEmpty()) return
         queueAlbum = album; queueIsFavorites = false
         // a "Shuffle …" row shuffles that list; anything else plays in order unless the Shuffle key is on
-        player.play(list.map { toMediaItem(it) }, start, shuffle ?: shuffleKeyOn)
+        // a long track you picked carries on where you stopped: the player gets the spot with the song, since jumping just after the start can get lost
+        val at = if (show) list.getOrNull(start)?.let { resumePoint(it.t.id, it.t.durationMs) } else null
+        player.play(list.map { toMediaItem(it) }, start, shuffle ?: shuffleKeyOn, positionMs = at ?: 0L)
+        if (at != null) saysCarryingOn(at)
         if (show) push(Screen.NowPlaying)
     }
 

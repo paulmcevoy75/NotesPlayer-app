@@ -31,7 +31,7 @@ internal fun AppViewModel.trackListening() {
     val again = id == heardId && heardDotted && dur > 0 && heardLastPos > dur - 4000 && pos < 3000
     if (id != heardId || again) {
         heardId = id; heardMs = 0; heardLastPos = pos; heardCounted = false; heardDotted = false
-        if (tid != null && !again) onSongStarted(tid, dur, pos)
+        if (tid != null && !again && !player.ranOn) onSongStarted(tid, dur, pos)
         return
     }
     if (tid == null || d == null) return
@@ -55,7 +55,10 @@ internal fun AppViewModel.trackListening() {
         if (dur > LONG_TRACK_MS) g.listening.clearResume(tid)
         val al = library.value.albumByKey[d.albumKey] ?: return
         val whole = g.listening.heardToEnd(al.key, tid, al.tracks.map { it.t.id }, countsAsWholeAlbum(al), al.title, al.artist)
-        if (whole) toast("★ You've heard all of ${al.title}")
+        if (whole) {
+            val n = heardThisMonth(al.key)
+            toast("★ You've heard all of ${al.title}" + if (n > 1) " · $n times this month" else "")
+        }
     }
 }
 
@@ -66,16 +69,20 @@ internal fun AppViewModel.trackListening() {
 internal fun AppViewModel.countsAsWholeAlbum(al: AlbumEntry) =
     al.tracks.size >= 3 && isMusicAlbum(al) && Text.norm(al.title) !in setOf("singles", "unknown album")
 
-/** A long track you'd stopped part-way: carry on from there. */
+/** A long track you'd stopped part-way: carry on from there. Only when you went to it yourself; an album running on starts it at the beginning. */
 internal fun AppViewModel.onSongStarted(id: Long, dur: Long, pos: Long) {
-    if (!prefs.resumeLong.value || dur <= LONG_TRACK_MS || pos > 5000) return
-    val at = g.listening.resumeAt(id) ?: return
-    if (at in 30_000..(dur - 30_000)) {
-        player()?.seekTo(at)
-        heardLastPos = at
-        toast("Carrying on from ${fmt(at)} · ◀◀ goes back")
-    }
+    if (pos > 5000) return
+    val at = resumePoint(id, dur) ?: return
+    player()?.seekTo(at)
+    heardLastPos = at
+    saysCarryingOn(at)
 }
+
+/** Where you stopped in this long track, or null to start at the beginning. */
+internal fun AppViewModel.resumePoint(id: Long, dur: Long): Long? =
+    if (!prefs.resumeLong.value || dur <= LONG_TRACK_MS) null else g.listening.resumeAt(id)?.takeIf { it in 30_000..(dur - 30_000) }
+
+internal fun AppViewModel.saysCarryingOn(at: Long) = toast("Carrying on from ${fmt(at)} · ◀◀ goes back")
 
 internal fun AppViewModel.dateFmt(t: Long): String = java.text.SimpleDateFormat("MMM d, yyyy", java.util.Locale.getDefault()).format(java.util.Date(t))
 
@@ -121,7 +128,7 @@ internal fun AppViewModel.historyItems(): List<MenuItem> {
     val recent = all.filter { it.at >= from }
     val counts = all.filter { it.kind == 'T' }.groupBy { it.trackId }
     val full = all.filter { it.kind == 'A' }
-    fun inFull(e: com.clickwheel.app.data.Listening.Entry) = full.any { a -> a.albumKey == e.albumKey && e.at in a.since..a.at }
+    val single = com.clickwheel.app.data.Listening.singles(all).toHashSet()
     val timeFmt = java.text.SimpleDateFormat("h:mm a", java.util.Locale.getDefault())
     return buildList {
         add(MenuItem("Copy the Last 2 Months", "to paste anywhere", chevron = false) { copyText("NotesPlayer history", g.listening.report(historyDays)) })
@@ -136,9 +143,10 @@ internal fun AppViewModel.historyItems(): List<MenuItem> {
         }
         add(MenuItem("Most Played", "every song, with how many times") { mostPlayedMenu() })
         if (full.isNotEmpty()) add(MenuItem("★ Albums Heard All the Way Through", "${full.map { it.albumKey }.distinct().size}") { fullAlbumsMenu() })
+        add(MenuItem("Month by Month", "every full album and single track, with how many times") { monthsMenu() })
         for ((day, es) in recent.groupBy { dayStart(it.at) }.toSortedMap(reverseOrder())) {
             add(MenuItem("— ${dayLabel(day)} —", null, chevron = false))
-            val sorted = es.sortedByDescending { it.at }.filter { it.kind == 'A' || !inFull(it) }
+            val sorted = es.sortedByDescending { it.at }.filter { it.kind == 'A' || it in single }
             var i = 0
             while (i < sorted.size) {
                 val e = sorted[i]
@@ -197,6 +205,51 @@ internal fun AppViewModel.fullAlbumsMenu() {
             lib.albumByKey[k]?.let { push(Screen.Album(it.key)) } ?: toast("That album isn't in the library now")
         }
     })
+}
+
+private fun count(n: Int, what: String) = "$n $what${if (n == 1) "" else "s"}"
+
+private fun listens(n: Int) = if (n == 1) "1 full listen" else "$n full listens"
+
+/** How many times this album was heard all the way through since the first of this month. */
+internal fun AppViewModel.heardThisMonth(albumKey: String): Int {
+    val from = com.clickwheel.app.data.Listening.monthStart(System.currentTimeMillis())
+    return g.listening.all().count { it.kind == 'A' && it.albumKey == albumKey && it.at >= from }
+}
+
+/** Every month you listened to something; a month opens as its full albums and then its single tracks, with how many times each. */
+internal fun AppViewModel.monthsMenu() {
+    val months = com.clickwheel.app.data.Listening.byMonth(g.listening.all())
+    showMenu("Month by Month", months.map { m ->
+        MenuItem(com.clickwheel.app.data.Listening.monthName(m.start), "${count(m.albums.size, "full album")} · ${count(m.songs.size, "single track")}") { monthMenu(m) }
+    })
+}
+
+private fun AppViewModel.monthMenu(m: com.clickwheel.app.data.Listening.Month) {
+    val lib = library.value
+    val name = com.clickwheel.app.data.Listening.monthName(m.start)
+    showMenu(name, buildList {
+        add(MenuItem("— Full Albums —", if (m.albums.isEmpty()) "none all the way through" else null, chevron = false))
+        for (h in m.albums) add(MenuItem("★ ${h.times}×  ${h.last.album}", h.last.artist) {
+            lib.albumByKey[h.last.albumKey]?.let { push(Screen.Album(it.key)) } ?: toast("That album isn't in the library now")
+        })
+        add(MenuItem("— Single Tracks —", if (m.songs.isEmpty()) "none" else "not counting the ones in the full albums", chevron = false))
+        for (h in m.songs) add(MenuItem("${h.times}×  ${h.last.title}", h.last.artist.ifBlank { null }, chevron = false, trackId = h.last.trackId) {
+            lib.byId[h.last.trackId]?.let { playInAlbum(it) } ?: toast("That song isn't in the library now")
+        })
+        add(MenuItem("Copy This Month", "to paste anywhere", chevron = false) { copyText(name, com.clickwheel.app.data.Listening.monthText(m)) })
+        add(MenuItem("Share This Month…", null, chevron = false) { shareText("My listening, $name", com.clickwheel.app.data.Listening.monthText(m)) })
+    })
+}
+
+/** In an album's options: how often it was heard in full, and month by month when pressed. Null if never. */
+internal fun AppViewModel.heardInFullRow(al: AlbumEntry): MenuItem? {
+    val (n, since) = g.listening.albumCount(al.key) ?: return null
+    return MenuItem("★ Heard in Full", "${heardThisMonth(al.key)}× this month · $n× since ${dateFmt(since)}") {
+        showMenu(al.title, com.clickwheel.app.data.Listening.byMonth(g.listening.all().filter { it.kind == 'A' && it.albumKey == al.key }).map { m ->
+            MenuItem(com.clickwheel.app.data.Listening.monthName(m.start), listens(m.listens), chevron = false)
+        })
+    }
 }
 
 internal fun AppViewModel.confirmClearHistory() {

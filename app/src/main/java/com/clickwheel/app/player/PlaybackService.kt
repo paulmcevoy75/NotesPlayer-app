@@ -26,6 +26,8 @@ class PlaybackService : MediaSessionService() {
                 true,
             )
             .setHandleAudioBecomingNoisy(true)
+            // with the screen off the phone may doze between two buffers, and the sound drops out: stay awake while playing
+            .setWakeMode(C.WAKE_MODE_LOCAL)
             .build()
         val open = PendingIntent.getActivity(
             this, 0, Intent(this, MainActivity::class.java),

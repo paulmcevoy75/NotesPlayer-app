@@ -51,7 +51,6 @@ import androidx.compose.ui.unit.sp
 import com.clickwheel.app.WheelEvent
 import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
@@ -86,26 +85,21 @@ private fun Modifier.rotary(
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
         val c = Offset(size.width / 2f, size.height / 2f)
-        var last = atan2(down.position.y - c.y, down.position.x - c.x)
-        var acc = 0f; var travelled = 0f
+        val turn = Turn(stepRadians, minOf(size.width, size.height) / 2f, down.position.x - c.x, down.position.y - c.y)
         onPress(true, down.position)
         while (true) {
             val ev = awaitPointerEvent()
             val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
             if (!ch.pressed) {
-                if (travelled < 0.2f) {
+                if (turn.isPress) {
                     tick()
                     emit()(if (ch.uptimeMillis - down.uptimeMillis > 550) WheelEvent.SelectLong else WheelEvent.Select)
                 }
                 break
             }
-            val a = atan2(ch.position.y - c.y, ch.position.x - c.x)
-            var d = a - last
-            if (d > PI) d -= (2 * PI).toFloat()
-            if (d < -PI) d += (2 * PI).toFloat()
-            last = a; acc += d; travelled += abs(d); onTurn(d); onPress(true, ch.position)
-            while (acc >= stepRadians) { acc -= stepRadians; tick(); emit()(WheelEvent.Tick(1)) }
-            while (acc <= -stepRadians) { acc += stepRadians; tick(); emit()(WheelEvent.Tick(-1)) }
+            val n = turn.move(ch.position.x - c.x, ch.position.y - c.y)
+            onTurn(turn.turned); onPress(true, ch.position)
+            repeat(abs(n)) { tick(); emit()(WheelEvent.Tick(if (n > 0) 1 else -1)) }
             ch.consume()
         }
         onPress(false, Offset.Zero)

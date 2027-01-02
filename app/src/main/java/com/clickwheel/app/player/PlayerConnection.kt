@@ -40,10 +40,14 @@ class PlayerConnection(private val context: Context) {
     /** Things asked for before the player was connected, done in order once it is. */
     private val pending = ArrayList<(MediaController) -> Unit>()
 
+    /** The song now playing came up by itself when the one before ended (nobody picked it or pressed next). */
+    var ranOn = false; private set
+
     private val _state = MutableStateFlow(PlayerState())
     val state: StateFlow<PlayerState> = _state
 
     private val listener = object : Player.Listener {
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) { ranOn = reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO }
         override fun onEvents(player: Player, events: Player.Events) = refresh()
     }
 
